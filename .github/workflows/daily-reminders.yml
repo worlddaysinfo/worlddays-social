@@ -1,0 +1,65 @@
+name: World Days – daily reminders
+
+on:
+  schedule:
+    - cron: "0 15 * * *"   # 18:00 Riyadh daily → posts are scheduled for 20:00 Riyadh
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Event date to post about (YYYY-MM-DD). Leave empty for tomorrow."
+        required: false
+      dry_run:
+        description: "Dry run (build only, no posting)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wd-reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build cards for tomorrow's events
+        run: |
+          if [ -n "${{ inputs.date }}" ]; then node run.mjs preview "${{ inputs.date }}"; else node run.mjs build; fi
+
+      - name: Publish media (public URLs for Buffer)
+        run: |
+          git config user.name "worlddays-bot"
+          git config user.email "social@worlddays.info"
+          git add media
+          git diff --cached --quiet || git commit -m "media: $(date -u +%F)"
+          git push
+
+      - name: Schedule posts on all channels via Buffer
+        if: ${{ !inputs.dry_run }}
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          MEDIA_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}
+        run: |
+          sleep 20
+          node run.mjs publish ${{ inputs.date }}
+
+      - name: Save posting log
+        if: always()
+        run: |
+          git add posted.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "log: $(date -u +%F)" && git push)
