@@ -1,0 +1,17 @@
+{
+  "name": "worlddays-social",
+  "version": "1.0.0",
+  "description": "Daily social reminders for worlddays.info events",
+  "scripts": {
+    "build": "node run.mjs build",
+    "publish": "node run.mjs publish",
+    "channels": "node run.mjs channels",
+    "preview": "node run.mjs preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/alexandria": "^5.3.0",
+    "playwright": "^1.65.1"
+  },
+  "type": "module",
+  "private": true
+}
