@@ -8,32 +8,62 @@ const CAT_TAGS = {
   national: ['#اليوم_الوطني', '#NationalDay'],
 };
 
-const hashTag = s => '#' + s.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 40);
+// Keeps letters, digits and Arabic marks (harakat); everything else becomes "_"
+const hashTag = s => '#' + s.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').replace(/_+/g, '_');
+const noYear = s => s.replace(/\b(19|20)\d{2}\b/g, '').replace(/[()«»"]/g, '').trim();
+
+// Event-name hashtags only when the name is short enough to be a hashtag people actually use
+function nameTags(ev) {
+  const ar = noYear(ev.ar), en = noYear(ev.en);
+  return {
+    ar: ar && [...ar].length <= 32 && ar.split(/\s+/).length <= 5 ? hashTag(ar) : '',
+    en: en && en.length <= 28 ? hashTag(en) : '',
+  };
+}
+
+// Traffic source tags, so the site's analytics show which platform each visitor came from
+const withUtm = (url, source) =>
+  `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=tomorrow_reminder`;
+
+// Tweet length as X counts it: every URL = 23, emoji = 2, other characters = 1
+const xLen = s => {
+  let n = 0;
+  for (const part of s.split(/(https?:\/\/\S+)/)) {
+    if (/^https?:\/\//.test(part)) { n += 23; continue; }
+    for (const ch of part) n += /\p{Extended_Pictographic}/u.test(ch) ? 2 : 1;
+  }
+  return n;
+};
 
 export function captions(ev) {
   const d = dateLabels(ev);
   const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
-  const nameTagEn = ev.en.length <= 28 ? hashTag(ev.en.replace(/\b(19|20)\d{2}\b/, '').trim()) : '';
+  const nt = nameTags(ev);
   const brand = '#أجندة_العالم #WorldDays';
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
+  const urlX = withUtm(ev.url, 'x'), urlFb = withUtm(ev.url, 'facebook'), urlYt = withUtm(ev.url, 'youtube');
 
-  // X: compact (Arabic counts as 1 char on X; URL counts as 23)
-  let x = `⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\nTomorrow: ${ev.en}\n\n🔗 ${ev.url}\n${brand}`;
-  if ([...x].length > 270) x = `⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}\n\nTomorrow: ${ev.en}\n\n🔗 ${ev.url}`;
+  // X: add hashtags in priority order while the tweet stays within 280
+  const xBody = `⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\nTomorrow: ${ev.en}\n\n🔗 ${urlX}`;
+  const xTags = [nt.ar, '#أجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
+  let x = xBody, used = [];
+  for (const t of xTags) { const cand = `${xBody}\n${[...used, t].join(' ')}`; if (xLen(cand) <= 275) { used.push(t); x = cand; } }
+  if (xLen(x) > 275) x = `⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}\n\nTomorrow: ${ev.en}\n\n🔗 ${urlX}`;
 
-  const long = `⏰ تذكير: غداً ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
+  const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
+  const long = url => `⏰ تذكير: غداً ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
     `⏰ Reminder: tomorrow is ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${ev.url}\n\n` +
-    `${brand} ${tagAr} ${tagEn}${nameTagEn ? ' ' + nameTagEn : ''}`;
+    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}`;
 
   // Instagram: links are not clickable in captions → point to the bio link
-  const instagram = long.replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
+  const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
+  const facebook = long(urlFb);
 
-  const tiktok = `⏰ غداً: ${ev.ar} | Tomorrow: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${brand} ${tagAr} ${tagEn} #fyp`;
+  const tiktok = `⏰ غداً: ${ev.ar} | Tomorrow: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags} #fyp`;
 
   let ytTitle = `غداً: ${ev.ar} | ${ev.en}`;
   if ([...ytTitle].length > 95) ytTitle = `غداً: ${ev.ar}`.slice(0, 95);
-  const youtube = `${long}\n\n#Shorts`;
+  const youtube = `${long(urlYt)}\n\n#Shorts`;
 
-  return { x, facebook: long, instagram, tiktok, youtube, ytTitle };
+  return { x, facebook, instagram, tiktok, youtube, ytTitle };
 }
