@@ -74,7 +74,7 @@ function inputFor(ch, item, dueAt) {
   const c = item.captions;
   const base = { channelId: ch.id, schedulingType: 'automatic', mode: 'customScheduled', dueAt };
   if (s.includes('twitter') || s === 'x') return { ...base, text: c.x, assets: [{ image: { url: url('feed'), metadata: { altText: `${item.ev.ar} — ${item.ev.en}` } } }] };
-  if (s.includes('facebook')) return { ...base, text: c.facebook, assets: [{ image: { url: url('feed') } }] };
+  if (s.includes('facebook')) return { ...base, text: c.facebook, assets: [{ image: { url: url('feed') } }], metadata: { facebook: { type: 'post' } } };
   if (s.includes('instagram')) return { ...base, text: c.instagram, assets: [{ image: { url: url('feed'), metadata: { altText: `${item.ev.ar} — ${item.ev.en}` } } }], metadata: { instagram: { type: 'post', shouldShareToFeed: true } } };
   if (s.includes('tiktok') && item.files.short) return { ...base, text: c.tiktok, assets: [{ video: { url: url('short') } }] };
   if (s.includes('youtube') && item.files.short) return { ...base, text: c.youtube, assets: [{ video: { url: url('short') } }], metadata: { youtube: { title: c.ytTitle, categoryId: '27', privacy: 'public', madeForKids: false } } };
