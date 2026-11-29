@@ -25,7 +25,7 @@ export function dateLabels(ev) {
   return { ar: arR, en: enR };
 }
 
-function html(ev, W, H) {
+function html(ev, W, H, today = false) {
   const tall = H / W > 1.5;
   const u = W / 1080;
   const dl = dateLabels(ev);
@@ -65,7 +65,7 @@ body{width:${W}px;height:${H}px;font-family:A,sans-serif;color:#fff;overflow:hid
 <div class="wrap">
  <div class="top">
   <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
-  <div class="pill">غداً · TOMORROW</div>
+  <div class="pill">${today ? 'اليوم · TODAY' : 'غداً · TOMORROW'}</div>
  </div>
  <div class="mid">
   <div class="chip">${esc(ev.catAr)} · ${esc(ev.catEn)}</div>
@@ -78,7 +78,8 @@ body{width:${W}px;height:${H}px;font-family:A,sans-serif;color:#fff;overflow:hid
 </div>`;
 }
 
-export async function renderCards(events, outDir) {
+export async function renderCards(events, outDir, { today = false } = {}) {
+  const sfx = today ? '-today' : '';
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const results = [];
@@ -87,12 +88,12 @@ export async function renderCards(events, outDir) {
       const files = {};
       for (const [key, W, H] of (process.env.WD_VIDEO === '1' ? [['feed', 1080, 1350], ['tall', 1080, 1920]] : [['feed', 1080, 1350]])) {
         const page = await browser.newPage({ viewport: { width: W, height: H } });
-        const tmp = path.join(outDir, `${ev.slug}-${key}.html`);
-        fs.writeFileSync(tmp, html(ev, W, H));
+        const tmp = path.join(outDir, `${ev.slug}-${key}${sfx}.html`);
+        fs.writeFileSync(tmp, html(ev, W, H, today));
         await page.goto('file://' + path.resolve(tmp));
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(300);
-        const out = path.join(outDir, `${ev.slug}-${key}.jpg`);
+        const out = path.join(outDir, `${ev.slug}-${key}${sfx}.jpg`);
         await page.screenshot({ path: out, type: 'jpeg', quality: 92 });
         await page.close(); fs.unlinkSync(tmp);
         files[key] = out;
