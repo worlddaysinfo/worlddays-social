@@ -2,12 +2,18 @@ name: World Days – daily reminders
 
 on:
   schedule:
-    - cron: "0 15 * * *"   # 18:00 Riyadh daily → posts are scheduled for 20:00 Riyadh
+    - cron: "0 15 * * *"   # 18:00 Riyadh daily → tomorrow's reminders, scheduled for 20:30 Riyadh (X with link, Facebook, Instagram)
+    - cron: "0 2 * * *"    # 05:00 Riyadh daily → "today" tweet on X (no link) for each of the day's events, scheduled for 07:30
   workflow_dispatch:
     inputs:
       date:
         description: "Event date to post about (YYYY-MM-DD). Leave empty for tomorrow."
         required: false
+      mode:
+        description: "tomorrow = evening reminders on all 3 networks · today = morning tweet on X"
+        type: choice
+        options: [tomorrow, today]
+        default: tomorrow
       dry_run:
         description: "Dry run (build only, no posting)"
         type: boolean
@@ -23,6 +29,8 @@ concurrency:
 jobs:
   remind:
     runs-on: ubuntu-latest
+    env:
+      WD_MODE: ${{ github.event.schedule == '0 2 * * *' && 'today' || inputs.mode || 'tomorrow' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +45,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Build cards for tomorrow's events
+      - name: Build cards (${{ env.WD_MODE }})
         run: |
           if [ -n "${{ inputs.date }}" ]; then node run.mjs preview "${{ inputs.date }}"; else node run.mjs build; fi
 
@@ -46,7 +54,8 @@ jobs:
           git config user.name "worlddays-bot"
           git config user.email "social@worlddays.info"
           git add media
-          git diff --cached --quiet || git commit -m "media: $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "media: $(date -u +%F) ($WD_MODE)"
+          git pull --rebase --autostash || true
           git push
 
       - name: Schedule posts on all channels via Buffer
@@ -62,4 +71,4 @@ jobs:
         if: always()
         run: |
           git add posted.json 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "log: $(date -u +%F)" && git push)
+          git diff --cached --quiet || (git commit -m "log: $(date -u +%F) ($WD_MODE)" && git pull --rebase --autostash && git push)
