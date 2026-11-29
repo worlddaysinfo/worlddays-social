@@ -89,10 +89,16 @@ async function publish(manifest) {
   const channels = (await listChannels(KEY)).filter(c => !c.isDisconnected && NETWORKS.some(n => c.service.toLowerCase().includes(n)));
   console.log(`[publish] ${channels.length} channels: ${channels.map(c => c.service + ':' + c.name).join(', ')}`);
   let first = localTimeToday(POST_HOUR);
-  if (first.getTime() < Date.now() + 5 * 60000) first = new Date(Date.now() + 10 * 60000); // late run safety
+  if (first.getTime() < Date.now() + 3 * 60000) first = new Date(Date.now() + 3 * 60000); // late run: start in 3 minutes
   let failures = 0;
-  for (const [i, item] of manifest.items.entries()) {
-    const dueAt = new Date(first.getTime() + i * STAGGER_MIN * 60000).toISOString();
+  // Late (catch-up) runs: no 20-minute gaps, just 2 minutes, so missed reminders go out right away
+  const lateRun = first.getTime() > localTimeToday(POST_HOUR).getTime();
+  const gapMin = lateRun ? 2 : STAGGER_MIN;
+  let slot = 0; // counts only events that still need posting, so already-posted ones don't leave gaps
+  for (const item of manifest.items) {
+    const pending = channels.some(ch => !log[`${manifest.date}|${item.ev.slug}|${ch.id}`]);
+    if (!pending) { console.log('   = already scheduled on all channels', item.ev.slug); continue; }
+    const dueAt = new Date(first.getTime() + slot++ * gapMin * 60000).toISOString();
     for (const ch of channels) {
       const k = `${manifest.date}|${item.ev.slug}|${ch.id}`;
       if (log[k]) { console.log('   = already scheduled', k); continue; }
