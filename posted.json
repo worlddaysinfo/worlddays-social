@@ -10,5 +10,17 @@
   "2026-11-29|international-day-of-solidarity-with-the-palestinian-people|6b0ad9f38541f09ecbd3447a": {
     "id": "6b0ae28eb793a21e71ed2cc5",
     "dueAt": "2026-11-28T17:00:00.000Z"
+  },
+  "2026-11-30|day-of-remembrance-for-all-victims-of-chemical-warfare|6b0ada878541f09ecbd34919": {
+    "id": "6b0c480629c771e720b570ae",
+    "dueAt": "2026-11-29T17:00:00.000Z"
+  },
+  "2026-11-30|day-of-remembrance-for-all-victims-of-chemical-warfare|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0c4806f3fb620256446498",
+    "dueAt": "2026-11-29T17:00:00.000Z"
+  },
+  "2026-11-30|day-of-remembrance-for-all-victims-of-chemical-warfare|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0c4806ccd886702808daaa",
+    "dueAt": "2026-11-29T17:00:00.000Z"
   }
 }
