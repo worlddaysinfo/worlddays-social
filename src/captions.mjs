@@ -5,8 +5,33 @@ const CAT_TAGS = {
   tech: ['#تقنية', '#Tech'], culture: ['#ثقافة', '#Culture'], edu: ['#تعليم', '#Education'],
   social: ['#مجتمع', '#HumanRights'], econ: ['#اقتصاد', '#Business'], sport: ['#رياضة', '#Sports'],
   media: ['#إعلام', '#Media'], religion: ['#مناسبات', '#Holidays'], expo: ['#معارض', '#Events'],
-  national: ['#اليوم_الوطني', '#NationalDay'],
+  national: ['#اليوم_الوطني', '#NationalDay'], astro: ['#فلك', '#Astronomy'],
 };
+
+// One short question per category: replies are what X rewards most
+const QUESTIONS = {
+  un: 'ما رأيك في أهمية هذا اليوم؟ 👇', health: 'هل تعرف أحداً يحتاج هذا التذكير؟ شاركه 👇',
+  env: 'ماذا تفعل أنت لأجل البيئة؟ 🌱👇', tech: 'ما أكثر ما يشدّك في هذا المجال؟ 👇',
+  culture: 'هل تحتفلون بها عندكم؟ 👇', edu: 'ما أثر التعليم في حياتك؟ 👇',
+  social: 'كيف نصنع فرقاً في هذه القضية؟ 👇', econ: 'هل تستعد لها؟ 👇', sport: 'من تشجّع؟ 👇',
+  media: 'ما مصدرك المفضّل للأخبار؟ 👇', religion: 'كيف تستعدون لها؟ 🤲👇', expo: 'هل ستحضر؟ 👇',
+  national: 'هنّئوا أهلها في الردود 🎉👇', astro: 'هل لاحظتم ذلك عندكم؟ 👇',
+};
+export const questionFor = cat => QUESTIONS[cat] || 'هل كنت تعرف بهذه المناسبة؟ 👇';
+const BIO = '📲 التفاصيل في موقعنا: الرابط في البايو';
+
+// X tweet without an external link (X reduces the reach of link posts). Drops optional parts until it fits.
+function fitX(head, opt, tags, tail = '') {
+  const parts = [...opt];
+  for (;;) {
+    const body = [head, ...parts, tail].filter(Boolean).join('\n\n');
+    const used = [];
+    for (const t of tags) if (xLen(`${body}\n${[...used, t].join(' ')}`) <= 275) used.push(t);
+    const out = used.length ? `${body}\n${used.join(' ')}` : body;
+    if (xLen(out) <= 275 || !parts.length) return out;
+    parts.shift();
+  }
+}
 
 // Keeps letters, digits and Arabic marks (harakat); everything else becomes "_"
 const hashTag = s => '#' + s.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').replace(/_+/g, '_');
@@ -43,12 +68,10 @@ export function captions(ev) {
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const urlX = withUtm(ev.url, 'x'), urlFb = withUtm(ev.url, 'facebook'), urlYt = withUtm(ev.url, 'youtube');
 
-  // X: add hashtags in priority order while the tweet stays within 280
-  const xBody = `⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\nTomorrow: ${ev.en}\n\n🔗 ${urlX}`;
+  // X evening tweet (20:30): WITH the link to the event page + a question; the morning tweet is the no-link one
   const xTags = [nt.ar, '#أجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  let x = xBody, used = [];
-  for (const t of xTags) { const cand = `${xBody}\n${[...used, t].join(' ')}`; if (xLen(cand) <= 275) { used.push(t); x = cand; } }
-  if (xLen(x) > 275) x = `⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}\n\nTomorrow: ${ev.en}\n\n🔗 ${urlX}`;
+  const x = fitX(`⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\nTomorrow: ${ev.en}`, [questionFor(ev.cat)], xTags,
+    `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
 
   const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
   const long = url => `⏰ تذكير: غداً ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
@@ -66,4 +89,14 @@ export function captions(ev) {
   const youtube = `${long(urlYt)}\n\n#Shorts`;
 
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
+}
+
+// Morning tweet on the day itself (X only, 07:30, no link for maximum reach): the hashtag trends on the day
+export function captionsToday(ev) {
+  const [tagAr] = CAT_TAGS[ev.cat] || ['#مناسبات'];
+  const nt = nameTags(ev);
+  const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
+  const xTags = [nt.ar, '#أجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
+  const x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
+  return { x };
 }
