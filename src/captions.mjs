@@ -64,12 +64,12 @@ export function captions(ev) {
   const d = dateLabels(ev);
   const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
   const nt = nameTags(ev);
-  const brand = '#أجندة_العالم #WorldDays';
+  const brand = '#اجندة_العالم #WorldDays';
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const urlX = withUtm(ev.url, 'x'), urlFb = withUtm(ev.url, 'facebook'), urlYt = withUtm(ev.url, 'youtube');
 
   // X evening tweet (20:30): WITH the link to the event page + a question; the morning tweet is the no-link one
-  const xTags = [nt.ar, '#أجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
+  const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
   const x = fitX(`⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\nTomorrow: ${ev.en}`, [questionFor(ev.cat)], xTags,
     `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
 
@@ -96,7 +96,7 @@ export function captionsToday(ev) {
   const [tagAr] = CAT_TAGS[ev.cat] || ['#مناسبات'];
   const nt = nameTags(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
-  const xTags = [nt.ar, '#أجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
+  const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
   const x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
   return { x };
 }
