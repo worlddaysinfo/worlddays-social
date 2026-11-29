@@ -22,5 +22,53 @@
   "2026-11-30|day-of-remembrance-for-all-victims-of-chemical-warfare|6b0ad9f38541f09ecbd3447a": {
     "id": "6b0c4806ccd886702808daaa",
     "dueAt": "2026-11-29T17:00:00.000Z"
+  },
+  "2026-11-30|barbados-independence-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0c9076ccd88670282c005b",
+    "dueAt": "2026-11-29T21:22:06.636Z"
+  },
+  "2026-11-30|barbados-independence-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0c90773e3c740122e63364",
+    "dueAt": "2026-11-29T21:22:06.636Z"
+  },
+  "2026-11-30|barbados-independence-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0c9077ccd88670282c0088",
+    "dueAt": "2026-11-29T21:22:06.636Z"
+  },
+  "2026-11-30|yemen-independence-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0c907729c771e720d78fd1",
+    "dueAt": "2026-11-29T21:42:06.636Z"
+  },
+  "2026-11-30|yemen-independence-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0c9078fdca5b4894017990",
+    "dueAt": "2026-11-29T21:42:06.636Z"
+  },
+  "2026-11-30|yemen-independence-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0c90787409e3e862aedf53",
+    "dueAt": "2026-11-29T21:42:06.636Z"
+  },
+  "2026-11-30|philippines-bonifacio-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0c90787409e3e862aedf94",
+    "dueAt": "2026-11-29T22:02:06.636Z"
+  },
+  "2026-11-30|philippines-bonifacio-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0c9079ccd88670282c050f",
+    "dueAt": "2026-11-29T22:02:06.636Z"
+  },
+  "2026-11-30|philippines-bonifacio-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0c90793e3c740122e633d3",
+    "dueAt": "2026-11-29T22:02:06.636Z"
+  },
+  "2026-11-30|cyber-monday|6b0ada878541f09ecbd34919": {
+    "id": "6b0c9079f3fb620256677743",
+    "dueAt": "2026-11-29T22:22:06.636Z"
+  },
+  "2026-11-30|cyber-monday|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0c907a7409e3e862aedfba",
+    "dueAt": "2026-11-29T22:22:06.636Z"
+  },
+  "2026-11-30|cyber-monday|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0c907afdca5b48940179d8",
+    "dueAt": "2026-11-29T22:22:06.636Z"
   }
 }
