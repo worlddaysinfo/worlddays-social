@@ -8,40 +8,61 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BUNDLE_URL, loadEngine, todayIn, eventsStartingOn } from './src/engine.mjs';
 import { renderCards } from './src/render.mjs';
-import { captions } from './src/captions.mjs';
+import { captions, captionsToday } from './src/captions.mjs';
 import { listChannels, createPost } from './src/buffer.mjs';
 
 const TZ = process.env.WD_TIMEZONE || 'Asia/Riyadh';
-const POST_HOUR = Number(process.env.WD_POST_HOUR || 20);     // 20:00 local
+// WD_MODE=today → morning tweet on X for the day's prominent events (default 09:00); otherwise evening reminders
+const MODE = process.env.WD_MODE === 'today' ? 'today' : 'tomorrow';
+const POST_HOUR = Number(process.env.WD_POST_HOUR || (MODE === 'today' ? 7 : 20));   // 07:30 morning · 20:30 evening
+const POST_MINUTE = Number(process.env.WD_POST_MINUTE || 30);
 const STAGGER_MIN = Number(process.env.WD_STAGGER_MIN || 20);  // minutes between events on the same evening
 const KEY = process.env.BUFFER_API_KEY;
 const MEDIA_BASE = (process.env.MEDIA_BASE_URL || '').replace(/\/$/, '');
 const DRY = process.env.DRY_RUN === '1';
-const NETWORKS = (process.env.WD_NETWORKS || 'twitter,facebook,instagram').split(',').map(x => x.trim().toLowerCase());
+const NETWORKS = (process.env.WD_NETWORKS || (MODE === 'today' ? 'twitter' : 'twitter,facebook,instagram')).split(',').map(x => x.trim().toLowerCase());
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const ymd = d => d.toISOString().slice(0, 10);
+
+// Morning tweets: every event of the day, the ones people search most first
+const ARAB = ['السعودية', 'الإمارات', 'الكويت', 'قطر', 'البحرين', 'عُمان', 'عمان', 'اليمن', 'العراق', 'سوريا', 'سورية', 'لبنان',
+  'الأردن', 'فلسطين', 'مصر', 'السودان', 'ليبيا', 'تونس', 'الجزائر', 'المغرب', 'موريتانيا', 'الصومال', 'جيبوتي', 'جزر القمر',
+  'الجزيرة العربية', 'العالم العربي', 'الخليج', 'الرياض', 'جدة', 'دبي', 'أبوظبي', 'الدوحة', 'القاهرة'];
+function prominence(ev) {
+  if (!ev.confirmed) return 0;
+  const arab = ARAB.some(a => (ev.locAr || '').includes(a));
+  const global = /عالمي|دولي/.test(ev.locAr || '') || !ev.locAr;
+  if (ev.cat === 'religion') return 5;
+  if (arab) return ev.cat === 'national' ? 5 : 4;
+  if (ev.cat === 'un') return 3;
+  if (global && ['health', 'env', 'edu', 'social', 'tech', 'culture', 'astro'].includes(ev.cat)) return 2;
+  return 0;
+}
+const MAX_TODAY = Number(process.env.WD_MAX_TODAY || 10); // Buffer free plan: 10 queued posts per channel
 
 async function build(dateArg) {
   const src = process.env.BUNDLE_FILE ? fs.readFileSync(process.env.BUNDLE_FILE, 'utf8')
     : await (await fetch(BUNDLE_URL, { headers: { 'User-Agent': 'WorldDaysSocialBot/1.0' } })).text();
   const wd = loadEngine(src);
   const today = todayIn(TZ);
-  const target = dateArg ? new Date(dateArg + 'T00:00:00Z') : new Date(today.getTime() + 86400000);
-  const ref = dateArg ? new Date(target.getTime() - 86400000) : today;
-  const events = eventsStartingOn(wd, target, ref);
+  const target = dateArg ? new Date(dateArg + 'T00:00:00Z') : new Date(today.getTime() + (MODE === 'today' ? 0 : 86400000));
+  const ref = new Date(target.getTime() - 86400000);
+  let events = eventsStartingOn(wd, target, ref);
+  if (MODE === 'today') events = events.map(e => [e, prominence(e)])
+    .sort((a, b) => b[1] - a[1]).slice(0, MAX_TODAY).map(([e]) => e);
   const dir = path.join(ROOT, 'media', ymd(target));
-  console.log(`[build] ${wd.ALL_EVENTS.length} events in database · ${events.length} start on ${ymd(target)}`);
+  console.log(`[build:${MODE}] ${wd.ALL_EVENTS.length} events in database (${wd.mode}) · ${events.length} selected for ${ymd(target)}`);
   events.forEach(e => console.log('   •', e.ar, '|', e.en));
-  const rendered = events.length ? await renderCards(events, dir) : [];
+  const rendered = events.length ? await renderCards(events, dir, { today: MODE === 'today' }) : [];
   const manifest = {
-    date: ymd(target), generatedAt: new Date().toISOString(),
+    date: ymd(target), mode: MODE, generatedAt: new Date().toISOString(),
     items: rendered.map(({ ev, files }) => ({
-      ev, captions: captions(ev),
+      ev, captions: MODE === 'today' ? captionsToday(ev) : captions(ev),
       files: Object.fromEntries(Object.entries(files).map(([k, f]) => [k, path.relative(ROOT, f)])),
     })),
   };
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  fs.writeFileSync(path.join(dir, MODE === 'today' ? 'manifest-today.json' : 'manifest.json'), JSON.stringify(manifest, null, 2));
   pruneOldMedia(14);
   return manifest;
 }
@@ -88,19 +109,20 @@ async function publish(manifest) {
   const log = fs.existsSync(logFile) ? JSON.parse(fs.readFileSync(logFile, 'utf8')) : {};
   const channels = (await listChannels(KEY)).filter(c => !c.isDisconnected && NETWORKS.some(n => c.service.toLowerCase().includes(n)));
   console.log(`[publish] ${channels.length} channels: ${channels.map(c => c.service + ':' + c.name).join(', ')}`);
-  let first = localTimeToday(POST_HOUR);
+  let first = localTimeToday(POST_HOUR, POST_MINUTE);
   if (first.getTime() < Date.now() + 3 * 60000) first = new Date(Date.now() + 3 * 60000); // late run: start in 3 minutes
   let failures = 0;
   // Late (catch-up) runs: no 20-minute gaps, just 2 minutes, so missed reminders go out right away
-  const lateRun = first.getTime() > localTimeToday(POST_HOUR).getTime();
+  const lateRun = first.getTime() > localTimeToday(POST_HOUR, POST_MINUTE).getTime();
   const gapMin = lateRun ? 2 : STAGGER_MIN;
+  const kp = manifest.mode === 'today' ? 'today|' : '';
   let slot = 0; // counts only events that still need posting, so already-posted ones don't leave gaps
   for (const item of manifest.items) {
-    const pending = channels.some(ch => !log[`${manifest.date}|${item.ev.slug}|${ch.id}`]);
+    const pending = channels.some(ch => !log[`${manifest.date}|${kp}${item.ev.slug}|${ch.id}`]);
     if (!pending) { console.log('   = already scheduled on all channels', item.ev.slug); continue; }
     const dueAt = new Date(first.getTime() + slot++ * gapMin * 60000).toISOString();
     for (const ch of channels) {
-      const k = `${manifest.date}|${item.ev.slug}|${ch.id}`;
+      const k = `${manifest.date}|${kp}${item.ev.slug}|${ch.id}`;
       if (log[k]) { console.log('   = already scheduled', k); continue; }
       const input = inputFor(ch, item, dueAt);
       if (!input) { console.log('   - skip unsupported', ch.service); continue; }
@@ -129,8 +151,8 @@ if (cmd === 'build') await build();
 else if (cmd === 'preview') await build(arg);
 else if (cmd === 'publish') {
   const dir = path.join(ROOT, 'media');
-  const date = arg || ymd(new Date(todayIn(TZ).getTime() + 86400000));
-  const mf = path.join(dir, date, 'manifest.json');
+  const date = arg || ymd(new Date(todayIn(TZ).getTime() + (MODE === 'today' ? 0 : 86400000)));
+  const mf = path.join(dir, date, MODE === 'today' ? 'manifest-today.json' : 'manifest.json');
   if (!fs.existsSync(mf)) throw new Error('No manifest for ' + date + ' — run build first');
   await publish(JSON.parse(fs.readFileSync(mf, 'utf8')));
 }
