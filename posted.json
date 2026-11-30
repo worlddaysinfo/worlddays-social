@@ -90,5 +90,77 @@
   "2026-11-30|today|cyber-monday|6b0ada878541f09ecbd34919": {
     "id": "6b0ce644f3fb6202568f9908",
     "dueAt": "2026-11-30T05:50:00.000Z"
+  },
+  "2026-12-01|world-aids-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0d9d94a75f12a6cbe702ff",
+    "dueAt": "2026-11-30T17:30:00.000Z"
+  },
+  "2026-12-01|world-aids-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0d9d99c60fbc46ed4ee2e1",
+    "dueAt": "2026-11-30T17:30:00.000Z"
+  },
+  "2026-12-01|world-aids-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0d9d9b1870f39419bc9b80",
+    "dueAt": "2026-11-30T17:30:00.000Z"
+  },
+  "2026-12-01|central-african-republic-republic-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0d9da13197e736ca8c8e80",
+    "dueAt": "2026-11-30T17:50:00.000Z"
+  },
+  "2026-12-01|central-african-republic-republic-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0d9da43197e736ca8c93e8",
+    "dueAt": "2026-11-30T17:50:00.000Z"
+  },
+  "2026-12-01|central-african-republic-republic-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0d9da73197e736ca8c9964",
+    "dueAt": "2026-11-30T17:50:00.000Z"
+  },
+  "2026-12-01|romania-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0d9daac60fbc46ed4f0c09",
+    "dueAt": "2026-11-30T18:10:00.000Z"
+  },
+  "2026-12-01|romania-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0d9dad3197e736ca8c9f1f",
+    "dueAt": "2026-11-30T18:10:00.000Z"
+  },
+  "2026-12-01|romania-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0d9daf1870f39419bcafe4",
+    "dueAt": "2026-11-30T18:10:00.000Z"
+  },
+  "2026-12-01|aws-re-invent|6b0ada878541f09ecbd34919": {
+    "id": "6b0d9db11870f39419bcb150",
+    "dueAt": "2026-11-30T18:30:00.000Z"
+  },
+  "2026-12-01|aws-re-invent|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0d9db3e2c26961e19c707b",
+    "dueAt": "2026-11-30T18:30:00.000Z"
+  },
+  "2026-12-01|aws-re-invent|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0d9db5c60fbc46ed4f22bb",
+    "dueAt": "2026-11-30T18:30:00.000Z"
+  },
+  "2026-12-01|uae-commemoration-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0d9db7e2c26961e19c770d",
+    "dueAt": "2026-11-30T18:50:00.000Z"
+  },
+  "2026-12-01|uae-commemoration-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0d9db9c60fbc46ed4f28a9",
+    "dueAt": "2026-11-30T18:50:00.000Z"
+  },
+  "2026-12-01|uae-commemoration-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0d9db9f261fbd5e9476868",
+    "dueAt": "2026-11-30T18:50:00.000Z"
+  },
+  "2026-12-01|meteorological-winter|6b0ada878541f09ecbd34919": {
+    "id": "6b0d9dbee2c26961e19c7f90",
+    "dueAt": "2026-11-30T19:10:00.000Z"
+  },
+  "2026-12-01|meteorological-winter|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0d9dc03197e736ca8cb9c0",
+    "dueAt": "2026-11-30T19:10:00.000Z"
+  },
+  "2026-12-01|meteorological-winter|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0d9dc2e2c26961e19c8525",
+    "dueAt": "2026-11-30T19:10:00.000Z"
   }
 }
