@@ -3,14 +3,14 @@ name: World Days – daily reminders
 on:
   schedule:
     - cron: "0 15 * * *"   # 18:00 Riyadh daily → tomorrow's reminders, scheduled for 20:30 Riyadh (X with link, Facebook, Instagram)
-    - cron: "0 2 * * *"    # 05:00 Riyadh daily → "today" posts on X, Facebook and Instagram, scheduled for 07:30
+    - cron: "0 2 * * *"    # 05:00 Riyadh daily → "today" tweet on X (no link) for each of the day's events, scheduled for 07:30
   workflow_dispatch:
     inputs:
       date:
         description: "Event date to post about (YYYY-MM-DD). Leave empty for tomorrow."
         required: false
       mode:
-        description: "tomorrow = evening reminders on all 3 networks · today = morning posts on X, Facebook and Instagram"
+        description: "tomorrow = evening reminders on all 3 networks · today = morning tweet on X"
         type: choice
         options: [tomorrow, today]
         default: tomorrow

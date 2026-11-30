@@ -9,10 +9,10 @@ import path from 'node:path';
 import { BUNDLE_URL, loadEngine, todayIn, eventsStartingOn } from './src/engine.mjs';
 import { renderCards } from './src/render.mjs';
 import { captions, captionsToday } from './src/captions.mjs';
-import { listChannels, createPost, countScheduledPosts } from './src/buffer.mjs';
+import { listChannels, createPost } from './src/buffer.mjs';
 
 const TZ = process.env.WD_TIMEZONE || 'Asia/Riyadh';
-// WD_MODE=today → morning posts on X, Facebook and Instagram for the day's prominent events; otherwise evening reminders
+// WD_MODE=today → morning tweet on X for the day's prominent events (default 09:00); otherwise evening reminders
 const MODE = process.env.WD_MODE === 'today' ? 'today' : 'tomorrow';
 const POST_HOUR = Number(process.env.WD_POST_HOUR || (MODE === 'today' ? 7 : 20));   // 07:30 morning · 20:30 evening
 const POST_MINUTE = Number(process.env.WD_POST_MINUTE || 30);
@@ -20,7 +20,7 @@ const STAGGER_MIN = Number(process.env.WD_STAGGER_MIN || 20);  // minutes betwee
 const KEY = process.env.BUFFER_API_KEY;
 const MEDIA_BASE = (process.env.MEDIA_BASE_URL || '').replace(/\/$/, '');
 const DRY = process.env.DRY_RUN === '1';
-const NETWORKS = (process.env.WD_NETWORKS || 'twitter,facebook,instagram').split(',').map(x => x.trim().toLowerCase());
+const NETWORKS = (process.env.WD_NETWORKS || (MODE === 'today' ? 'twitter' : 'twitter,facebook,instagram')).split(',').map(x => x.trim().toLowerCase());
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const ymd = d => d.toISOString().slice(0, 10);
 
@@ -38,8 +38,7 @@ function prominence(ev) {
   if (global && ['health', 'env', 'edu', 'social', 'tech', 'culture', 'astro'].includes(ev.cat)) return 2;
   return 0;
 }
-const MAX_TODAY = Number(process.env.WD_MAX_TODAY || 10); // never queue more events than the per-channel scheduled-post cap
-const SCHEDULED_LIMIT = Number(process.env.WD_SCHEDULED_LIMIT || 10); // Buffer free plan: 10 queued posts per channel
+const MAX_TODAY = Number(process.env.WD_MAX_TODAY || 10); // Buffer free plan: 10 queued posts per channel
 
 async function build(dateArg) {
   const src = process.env.BUNDLE_FILE ? fs.readFileSync(process.env.BUNDLE_FILE, 'utf8')
@@ -90,23 +89,14 @@ function localTimeToday(hour, minute = 0) {
   return new Date(t.getTime() + hour * 3600000 + minute * 60000 - offset);
 }
 
-function channelPriority(ch) {
-  const s = ch.service.toLowerCase();
-  if (s.includes('twitter') || s === 'x') return 0;
-  if (s.includes('facebook')) return 1;
-  if (s.includes('instagram')) return 2;
-  return 9;
-}
-
 function inputFor(ch, item, dueAt) {
   const s = ch.service.toLowerCase();
   const url = f => `${MEDIA_BASE}/${item.files[f]}`;
   const c = item.captions;
   const base = { channelId: ch.id, schedulingType: 'automatic', mode: 'customScheduled', dueAt };
-  const altText = `${item.ev.ar} — ${item.ev.en}`;
-  if (s.includes('twitter') || s === 'x') return { ...base, text: c.x, assets: [{ image: { url: url('feed'), metadata: { altText } } }] };
-  if (s.includes('facebook')) return { ...base, text: c.facebook, assets: [{ image: { url: url('feed'), metadata: { altText } } }], metadata: { facebook: { type: 'post' } } };
-  if (s.includes('instagram')) return { ...base, text: c.instagram, assets: [{ image: { url: url('feed'), metadata: { altText } } }], metadata: { instagram: { type: 'post', shouldShareToFeed: true } } };
+  if (s.includes('twitter') || s === 'x') return { ...base, text: c.x, assets: [{ image: { url: url('feed'), metadata: { altText: `${item.ev.ar} — ${item.ev.en}` } } }] };
+  if (s.includes('facebook')) return { ...base, text: c.facebook, assets: [{ image: { url: url('feed') } }], metadata: { facebook: { type: 'post' } } };
+  if (s.includes('instagram')) return { ...base, text: c.instagram, assets: [{ image: { url: url('feed'), metadata: { altText: `${item.ev.ar} — ${item.ev.en}` } } }], metadata: { instagram: { type: 'post', shouldShareToFeed: true } } };
   if (s.includes('tiktok') && item.files.short) return { ...base, text: c.tiktok, assets: [{ video: { url: url('short') } }] };
   if (s.includes('youtube') && item.files.short) return { ...base, text: c.youtube, assets: [{ video: { url: url('short') } }], metadata: { youtube: { title: c.ytTitle, categoryId: '27', privacy: 'public', madeForKids: false } } };
   return null; // unsupported channel type
@@ -117,8 +107,7 @@ async function publish(manifest) {
   if (!MEDIA_BASE) throw new Error('MEDIA_BASE_URL is not set');
   const logFile = path.join(ROOT, 'posted.json');
   const log = fs.existsSync(logFile) ? JSON.parse(fs.readFileSync(logFile, 'utf8')) : {};
-  const channels = (await listChannels(KEY)).filter(c => !c.isDisconnected && NETWORKS.some(n => c.service.toLowerCase().includes(n)))
-    .sort((a, b) => channelPriority(a) - channelPriority(b));
+  const channels = (await listChannels(KEY)).filter(c => !c.isDisconnected && NETWORKS.some(n => c.service.toLowerCase().includes(n)));
   console.log(`[publish] ${channels.length} channels: ${channels.map(c => c.service + ':' + c.name).join(', ')}`);
   let first = localTimeToday(POST_HOUR, POST_MINUTE);
   if (first.getTime() < Date.now() + 3 * 60000) first = new Date(Date.now() + 3 * 60000); // late run: start in 3 minutes
@@ -127,60 +116,27 @@ async function publish(manifest) {
   const lateRun = first.getTime() > localTimeToday(POST_HOUR, POST_MINUTE).getTime();
   const gapMin = lateRun ? 2 : STAGGER_MIN;
   const kp = manifest.mode === 'today' ? 'today|' : '';
-
-  // Today posts: fill X first, then Facebook, then Instagram, and never exceed 10 scheduled posts per channel.
-  // Tomorrow reminders still go to every connected channel, unchanged.
-  const room = new Map();
-  if (manifest.mode === 'today' && !DRY) {
-    for (const ch of channels) {
-      const n = await countScheduledPosts(KEY, ch.organizationId, ch.id);
-      room.set(ch.id, Math.max(0, SCHEDULED_LIMIT - n));
-      console.log(`   queue ${ch.service}:${ch.name} ${n}/${SCHEDULED_LIMIT} scheduled`);
-    }
-  } else if (manifest.mode === 'today') {
-    for (const ch of channels) room.set(ch.id, SCHEDULED_LIMIT);
-  }
-
-  const dueAtFor = new Map();
   let slot = 0; // counts only events that still need posting, so already-posted ones don't leave gaps
   for (const item of manifest.items) {
     const pending = channels.some(ch => !log[`${manifest.date}|${kp}${item.ev.slug}|${ch.id}`]);
     if (!pending) { console.log('   = already scheduled on all channels', item.ev.slug); continue; }
-    dueAtFor.set(item.ev.slug, new Date(first.getTime() + slot++ * gapMin * 60000).toISOString());
-  }
-
-  const waves = manifest.mode === 'today'
-    ? [0, 1, 2, 9].map(pri => channels.filter(ch => channelPriority(ch) === pri)).filter(w => w.length)
-    : [channels];
-
-  for (const wave of waves) {
-    for (const item of manifest.items) {
-      const dueAt = dueAtFor.get(item.ev.slug);
-      if (!dueAt) continue;
-      for (const ch of wave) {
-        const k = `${manifest.date}|${kp}${item.ev.slug}|${ch.id}`;
-        if (log[k]) { console.log('   = already scheduled', k); continue; }
-        if (manifest.mode === 'today' && (room.get(ch.id) ?? 0) <= 0) {
-          const msg = `no scheduled-post slots left on ${ch.service}`;
-          if (channelPriority(ch) === 0) { failures++; console.error('   ✗', msg, item.ev.slug); }
-          else console.log('   - skip,', msg, item.ev.slug);
-          continue;
+    const dueAt = new Date(first.getTime() + slot++ * gapMin * 60000).toISOString();
+    for (const ch of channels) {
+      const k = `${manifest.date}|${kp}${item.ev.slug}|${ch.id}`;
+      if (log[k]) { console.log('   = already scheduled', k); continue; }
+      const input = inputFor(ch, item, dueAt);
+      if (!input) { console.log('   - skip unsupported', ch.service); continue; }
+      if (DRY) { console.log('   [dry]', ch.service, dueAt, item.ev.slug); continue; }
+      try {
+        let post;
+        try { post = await createPost(KEY, input); }
+        catch (e) {
+          if (input.metadata && /metadata|field|argument|enum/i.test(e.message)) { const { metadata, ...rest } = input; post = await createPost(KEY, rest); }
+          else throw e;
         }
-        const input = inputFor(ch, item, dueAt);
-        if (!input) { console.log('   - skip unsupported', ch.service); continue; }
-        if (DRY) { console.log('   [dry]', ch.service, dueAt, item.ev.slug); room.set(ch.id, (room.get(ch.id) ?? 1) - 1); continue; }
-        try {
-          let post;
-          try { post = await createPost(KEY, input); }
-          catch (e) {
-            if (input.metadata && /metadata|field|argument|enum/i.test(e.message)) { const { metadata, ...rest } = input; post = await createPost(KEY, rest); }
-            else throw e;
-          }
-          log[k] = { id: post.id, dueAt: post.dueAt };
-          if (manifest.mode === 'today') room.set(ch.id, (room.get(ch.id) ?? 1) - 1);
-          console.log('   ✓', ch.service, item.ev.slug, post.dueAt);
-        } catch (e) { failures++; console.error('   ✗', ch.service, item.ev.slug, e.message); }
-      }
+        log[k] = { id: post.id, dueAt: post.dueAt };
+        console.log('   ✓', ch.service, item.ev.slug, post.dueAt);
+      } catch (e) { failures++; console.error('   ✗', ch.service, item.ev.slug, e.message); }
     }
   }
   // keep 60 days of log

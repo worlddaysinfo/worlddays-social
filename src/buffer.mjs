@@ -33,24 +33,3 @@ export async function createPost(key, input) {
   if (r.message) throw new Error('Buffer createPost: ' + r.message);
   return r.post;
 }
-
-export async function countScheduledPosts(key, organizationId, channelId) {
-  let total = 0, after = null;
-  for (;;) {
-    const vars = { o: organizationId, c: [channelId] };
-    const afterArg = after ? ', $after: String' : '';
-    const afterPass = after ? ', after: $after' : '';
-    if (after) vars.after = after;
-    const d = await gql(key, `query($o: OrganizationId!, $c: [ChannelId!]${afterArg}) {
-      posts(first: 100${afterPass}, input: { organizationId: $o, filter: { status: [scheduled], channelIds: $c } }) {
-        edges { node { id } }
-        pageInfo { hasNextPage endCursor }
-      }
-    }`, vars);
-    const conn = d.posts;
-    total += conn.edges.length;
-    if (!conn.pageInfo.hasNextPage) break;
-    after = conn.pageInfo.endCursor;
-  }
-  return total;
-}
