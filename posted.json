@@ -70,5 +70,25 @@
   "2026-11-30|cyber-monday|6b0ad9f38541f09ecbd3447a": {
     "id": "6b0c907afdca5b48940179d8",
     "dueAt": "2026-11-29T22:22:06.636Z"
+  },
+  "2026-11-30|today|yemen-independence-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0ce643f3fb6202568f9647",
+    "dueAt": "2026-11-30T04:30:00.000Z"
+  },
+  "2026-11-30|today|day-of-remembrance-for-all-victims-of-chemical-warfare|6b0ada878541f09ecbd34919": {
+    "id": "6b0ce643f861a56d874dd8f9",
+    "dueAt": "2026-11-30T04:50:00.000Z"
+  },
+  "2026-11-30|today|barbados-independence-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0ce644ccd886702853df68",
+    "dueAt": "2026-11-30T05:10:00.000Z"
+  },
+  "2026-11-30|today|philippines-bonifacio-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0ce6443e3c7401220e1eb4",
+    "dueAt": "2026-11-30T05:30:00.000Z"
+  },
+  "2026-11-30|today|cyber-monday|6b0ada878541f09ecbd34919": {
+    "id": "6b0ce644f3fb6202568f9908",
+    "dueAt": "2026-11-30T05:50:00.000Z"
   }
 }
