@@ -47,8 +47,8 @@ function nameTags(ev) {
 }
 
 // Traffic source tags, so the site's analytics show which platform each visitor came from
-const withUtm = (url, source) =>
-  `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=tomorrow_reminder`;
+const withUtm = (url, source, campaign = 'tomorrow_reminder') =>
+  `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=${campaign}`;
 
 // Tweet length as X counts it: every URL = 23, emoji = 2, other characters = 1
 const xLen = s => {
@@ -91,12 +91,23 @@ export function captions(ev) {
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
 }
 
-// Morning tweet on the day itself (X only, 07:30, no link for maximum reach): the hashtag trends on the day
+// Morning posts on the day itself (X, Facebook, Instagram; 07:30). X stays link-free for reach.
 export function captionsToday(ev) {
-  const [tagAr] = CAT_TAGS[ev.cat] || ['#مناسبات'];
+  const d = dateLabels(ev);
+  const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
   const nt = nameTags(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
+  const brand = '#اجندة_العالم #WorldDays';
   const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
   const x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
-  return { x };
+
+  const urlFb = withUtm(ev.url, 'facebook', 'today_post');
+  const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
+  const long = url => `📅 اليوم: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
+    `📅 Today: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
+    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}`;
+
+  const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
+  const facebook = long(urlFb);
+  return { x, facebook, instagram };
 }
