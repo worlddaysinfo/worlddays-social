@@ -162,5 +162,77 @@
   "2026-12-01|meteorological-winter|6b0ada4c8541f09ecbd34724": {
     "id": "6b0d9dc2e2c26961e19c8525",
     "dueAt": "2026-11-30T19:10:00.000Z"
+  },
+  "2026-12-01|today|uae-commemoration-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0e452d10c83b182a8b1249",
+    "dueAt": "2026-12-01T04:30:00.000Z"
+  },
+  "2026-12-01|today|world-aids-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0e452d0da1630b29be2393",
+    "dueAt": "2026-12-01T04:50:00.000Z"
+  },
+  "2026-12-01|today|meteorological-winter|6b0ada878541f09ecbd34919": {
+    "id": "6b0e452eea667602cb848e9d",
+    "dueAt": "2026-12-01T05:10:00.000Z"
+  },
+  "2026-12-01|today|central-african-republic-republic-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0e452fd9c179bf354e19bf",
+    "dueAt": "2026-12-01T05:30:00.000Z"
+  },
+  "2026-12-01|today|romania-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0e452f10c83b182a8b12b8",
+    "dueAt": "2026-12-01T05:50:00.000Z"
+  },
+  "2026-12-01|today|aws-re-invent|6b0ada878541f09ecbd34919": {
+    "id": "6b0e452f10c83b182a8b12ed",
+    "dueAt": "2026-12-01T06:10:00.000Z"
+  },
+  "2026-12-01|today|uae-commemoration-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0e4530cf30ce2bf039bf20",
+    "dueAt": "2026-12-01T04:30:00.000Z"
+  },
+  "2026-12-01|today|world-aids-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0e4530cf30ce2bf039bf4f",
+    "dueAt": "2026-12-01T04:50:00.000Z"
+  },
+  "2026-12-01|today|meteorological-winter|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0e453048bc0a8b6ed9684c",
+    "dueAt": "2026-12-01T05:10:00.000Z"
+  },
+  "2026-12-01|today|central-african-republic-republic-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0e4530cf30ce2bf039bf7c",
+    "dueAt": "2026-12-01T05:30:00.000Z"
+  },
+  "2026-12-01|today|romania-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0e45300da1630b29be2453",
+    "dueAt": "2026-12-01T05:50:00.000Z"
+  },
+  "2026-12-01|today|aws-re-invent|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0e4531ea667602cb84910e",
+    "dueAt": "2026-12-01T06:10:00.000Z"
+  },
+  "2026-12-01|today|uae-commemoration-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0e45310da1630b29be2479",
+    "dueAt": "2026-12-01T04:30:00.000Z"
+  },
+  "2026-12-01|today|world-aids-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0e45310da1630b29be24a8",
+    "dueAt": "2026-12-01T04:50:00.000Z"
+  },
+  "2026-12-01|today|meteorological-winter|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0e453148bc0a8b6ed968b6",
+    "dueAt": "2026-12-01T05:10:00.000Z"
+  },
+  "2026-12-01|today|central-african-republic-republic-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0e453110c83b182a8b1351",
+    "dueAt": "2026-12-01T05:30:00.000Z"
+  },
+  "2026-12-01|today|romania-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0e453248bc0a8b6ed96909",
+    "dueAt": "2026-12-01T05:50:00.000Z"
+  },
+  "2026-12-01|today|aws-re-invent|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0e4532ea667602cb849168",
+    "dueAt": "2026-12-01T06:10:00.000Z"
   }
 }
