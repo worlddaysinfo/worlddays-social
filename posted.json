@@ -234,5 +234,53 @@
   "2026-12-01|today|aws-re-invent|6b0ada4c8541f09ecbd34724": {
     "id": "6b0e4532ea667602cb849168",
     "dueAt": "2026-12-01T06:10:00.000Z"
+  },
+  "2026-12-02|world-futures-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0efc9b18914b53232ad267",
+    "dueAt": "2026-12-01T17:30:00.000Z"
+  },
+  "2026-12-02|world-futures-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0efc9b6aa9c4a6e5a92996",
+    "dueAt": "2026-12-01T17:30:00.000Z"
+  },
+  "2026-12-02|world-futures-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0efc9c6ff0c953ae2a678f",
+    "dueAt": "2026-12-01T17:30:00.000Z"
+  },
+  "2026-12-02|international-day-for-the-abolition-of-slavery|6b0ada878541f09ecbd34919": {
+    "id": "6b0efc9c6aa9c4a6e5a92a12",
+    "dueAt": "2026-12-01T17:50:00.000Z"
+  },
+  "2026-12-02|international-day-for-the-abolition-of-slavery|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0efc9d719fab415f5e8824",
+    "dueAt": "2026-12-01T17:50:00.000Z"
+  },
+  "2026-12-02|international-day-for-the-abolition-of-slavery|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0efc9d6ff0c953ae2a67e7",
+    "dueAt": "2026-12-01T17:50:00.000Z"
+  },
+  "2026-12-02|uae-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0efc9d6ff0c953ae2a681b",
+    "dueAt": "2026-12-01T18:10:00.000Z"
+  },
+  "2026-12-02|uae-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0efc9e18914b53232ad468",
+    "dueAt": "2026-12-01T18:10:00.000Z"
+  },
+  "2026-12-02|uae-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0efc9e6ff0c953ae2a684f",
+    "dueAt": "2026-12-01T18:10:00.000Z"
+  },
+  "2026-12-02|laos-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0efc9f6aa9c4a6e5a92af5",
+    "dueAt": "2026-12-01T18:30:00.000Z"
+  },
+  "2026-12-02|laos-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0efc9f1a963de047fe9f0d",
+    "dueAt": "2026-12-01T18:30:00.000Z"
+  },
+  "2026-12-02|laos-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0efc9f6ff0c953ae2a693f",
+    "dueAt": "2026-12-01T18:30:00.000Z"
   }
 }
