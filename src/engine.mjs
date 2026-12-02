@@ -95,12 +95,95 @@ function loadSliced(src) {
   return { ...ctx.__wd, slugOf: slugOfFn, mode: 'base-only' };
 }
 
+// The site keeps occasion photos in `var IMG = { "<English name>": "https://upload.wikimedia.org/..." }`.
+// Keys are English names (not slugs). We index them by the same slug the site uses for links.
+function matchBrace(src, openIdx) {
+  let depth = 0;
+  let i = openIdx;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '"' || c === "'") {
+      const q = c;
+      i++;
+      while (i < src.length) {
+        if (src[i] === '\\') { i += 2; continue; }
+        if (src[i] === q) { i++; break; }
+        i++;
+      }
+      continue;
+    }
+    if (c === '{') depth++;
+    else if (c === '}') {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+    i++;
+  }
+  return -1;
+}
+
+export function extractImgMap(src) {
+  const marker = 'var IMG =';
+  const at = String(src || '').indexOf(marker);
+  if (at < 0) return {};
+  const start = src.indexOf('{', at);
+  if (start < 0) return {};
+  const end = matchBrace(src, start);
+  if (end < 0) return {};
+  try {
+    const obj = vm.runInNewContext('(' + src.slice(start, end) + ')', {}, { timeout: 5000 });
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch (e) {
+    console.warn('[engine] could not read IMG map:', e.message);
+    return {};
+  }
+}
+
+export function indexImagesBySlug(events, IMG, slugOf) {
+  const imagesBySlug = {};
+  for (const e of events || []) {
+    let slug = '';
+    try { slug = slugOf ? slugOf(e) : (e.slug || ''); } catch { continue; }
+    const url = (IMG && e.en && typeof IMG[e.en] === 'string' && IMG[e.en])
+      || (IMG && slug && typeof IMG[slug] === 'string' && IMG[slug])
+      || '';
+    if (slug && url) imagesBySlug[slug] = url;
+  }
+  if (IMG) {
+    for (const [k, url] of Object.entries(IMG)) {
+      if (typeof url === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(k) && !imagesBySlug[k]) imagesBySlug[k] = url;
+    }
+  }
+  return imagesBySlug;
+}
+
+/** Commons URL for an occasion: slug index first, then IMG[slug], then IMG[English name]. */
+export function photoUrlFor(wd, { slug, en } = {}) {
+  if (!wd) return '';
+  if (slug && wd.imagesBySlug && typeof wd.imagesBySlug[slug] === 'string' && wd.imagesBySlug[slug]) return wd.imagesBySlug[slug];
+  const IMG = wd.IMG;
+  if (IMG && slug && typeof IMG[slug] === 'string' && IMG[slug]) return IMG[slug];
+  if (IMG && en && typeof IMG[en] === 'string' && IMG[en]) return IMG[en];
+  return '';
+}
+
+function attachImages(wd, src) {
+  let IMG = {};
+  try { IMG = extractImgMap(src) || {}; }
+  catch (e) { console.warn('[engine] IMG map skipped:', e.message); }
+  wd.IMG = IMG;
+  wd.imagesBySlug = indexImagesBySlug(wd.ALL_EVENTS, IMG, wd.slugOf);
+  return wd;
+}
+
 export function loadEngine(src) {
-  try { return loadFull(src); }
+  let wd;
+  try { wd = loadFull(src); }
   catch (e) {
     console.warn('[engine] full bundle run failed, falling back to base list only:', e.message);
-    return loadSliced(src);
+    wd = loadSliced(src);
   }
+  return attachImages(wd, src);
 }
 
 // Today's date in a given IANA zone, as a UTC-midnight Date (the engine works in UTC dates).
@@ -126,11 +209,13 @@ export function eventsStartingOn(wd, target, refToday) {
     seen.add(slug);
     const cat = (wd.CATS && wd.CATS[ev.c]) || { ar: '', en: '', color: '#4f46e5' };
     const days = Math.round((o.e - o.s) / 86400000) + 1;
+    const photo = photoUrlFor(wd, { slug, en: ev.en });
     out.push({
       slug, ar: ev.ar, en: ev.en, cat: ev.c, catAr: cat.ar, catEn: cat.en, catColor: cat.color,
       locAr: ev.loc?.ar || '', locEn: ev.loc?.en || '', start: ymd(o.s), end: ymd(o.e), days,
       confirmed: ev.v !== 2, approx: !!o.approx,
       url: `https://worlddays.info/?e=${slug}`,
+      ...(photo ? { photo } : {}),
     });
   }
   return out;

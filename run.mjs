@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BUNDLE_URL, loadEngine, todayIn, eventsStartingOn } from './src/engine.mjs';
 import { renderCards } from './src/render.mjs';
-import { captionsReminder, captionsToday } from './src/captions.mjs';
+import { altTextFor, captionsReminder, captionsToday } from './src/captions.mjs';
 import { listChannels, createPost, countScheduledPosts } from './src/buffer.mjs';
 import { prominence, sortByProminence, planSchedule, FB_MAX_PER_RUN, FB_STAGGER_MIN, localTimeOn, formatInZone } from './src/schedule.mjs';
 
@@ -94,7 +94,7 @@ function inputFor(ch, item, dueAt) {
   const url = f => `${MEDIA_BASE}/${item.files[f]}`;
   const c = item.captions;
   const base = { channelId: ch.id, schedulingType: 'automatic', mode: 'customScheduled', dueAt };
-  const altText = `${item.ev.ar} — ${item.ev.en}`;
+  const altText = altTextFor(item.ev);
   if (s.includes('twitter') || s === 'x') return { ...base, text: c.x, assets: [{ image: { url: url('feed'), metadata: { altText } } }] };
   if (s.includes('facebook')) return { ...base, text: c.facebook, assets: [{ image: { url: url('feed'), metadata: { altText } } }], metadata: { facebook: { type: 'post' } } };
   if (s.includes('instagram')) return { ...base, text: c.instagram, assets: [{ image: { url: url('feed'), metadata: { altText } } }], metadata: { instagram: { type: 'post', shouldShareToFeed: true } } };

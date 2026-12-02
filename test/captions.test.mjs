@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { captionsReminder, captionsToday } from '../src/captions.mjs';
+import { altTextFor, captionsReminder, captionsToday, photoCreditLine } from '../src/captions.mjs';
 
 const ev = {
   ar: 'اليوم العالمي لمحو الأمية الحاسوبية',
@@ -39,4 +39,41 @@ test('morning today captions still say اليوم / Today and stay link-free on 
   assert.doesNotMatch(c.x, /غداً|Tomorrow/i);
   assert.doesNotMatch(c.x, /worlddays\.info\/\?e=/);
   assert.match(c.facebook, /utm_campaign=today_post/);
+});
+
+const bySa = {
+  author: 'Michael Surran',
+  license: 'CC BY-SA 2.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0',
+  sourceUrl: 'https://commons.wikimedia.org/wiki/File:Students_working_on_class_assignment_in_computer_lab.jpg',
+};
+
+test('CC BY-SA photo credit names the author and license', () => {
+  const credited = { ...ev, photoCredit: bySa };
+  const reminder = captionsReminder(credited);
+  const morning = captionsToday(credited);
+  for (const c of [reminder, morning]) {
+    assert.match(c.facebook, /Michael Surran/);
+    assert.match(c.facebook, /CC BY-SA 2\.0/);
+    assert.match(c.facebook, /commons\.wikimedia\.org\/wiki\/File:/);
+    assert.match(c.instagram, /Michael Surran/);
+    assert.match(c.instagram, /CC BY-SA 2\.0/);
+    assert.doesNotMatch(c.x, /commons\.wikimedia\.org/);
+  }
+  assert.doesNotMatch(morning.x, /worlddays\.info\/\?e=/);
+  assert.match(reminder.x, /utm_campaign=today_reminder/);
+  const alt = altTextFor(credited);
+  assert.match(alt, /Michael Surran/);
+  assert.match(alt, /CC BY-SA 2\.0/);
+  assert.match(alt, /اليوم العالمي لمحو الأمية الحاسوبية/);
+  for (const text of Object.values(reminder)) {
+    assert.equal(TIME_WORDS.test(text), false);
+  }
+});
+
+test('photo credit is omitted unless the license is CC BY-SA', () => {
+  assert.equal(photoCreditLine({ author: 'Ray Kurzweil', license: 'CC BY 1.0' }), '');
+  assert.equal(photoCreditLine({ author: 'François-Auguste Biard', license: 'Public domain' }), '');
+  assert.equal(photoCreditLine(null), '');
+  assert.equal(altTextFor(ev), `${ev.ar} — ${ev.en}`);
 });

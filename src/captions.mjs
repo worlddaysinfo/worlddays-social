@@ -18,6 +18,23 @@ const QUESTIONS = {
   national: 'هنّئوا أهلها في الردود 🎉👇', astro: 'هل لاحظتم ذلك عندكم؟ 👇',
 };
 export const questionFor = cat => QUESTIONS[cat] || 'هل كنت تعرف بهذه المناسبة؟ 👇';
+
+// CC BY-SA attribution. No URL here — morning X posts stay link-free; long captions add the file page.
+export function photoCreditLine(credit, { withUrl = false } = {}) {
+  if (!credit || typeof credit !== 'object') return '';
+  const author = String(credit.author || '').trim();
+  const license = String(credit.license || '').trim();
+  if (!author || !license || !/CC\s*BY-SA/i.test(license)) return '';
+  const base = `📷 ${author} · ${license} · Wikimedia Commons`;
+  if (withUrl && credit.sourceUrl) return `${base}\n${credit.sourceUrl}`;
+  return base;
+}
+
+export function altTextFor(ev) {
+  const base = `${ev.ar} — ${ev.en}`;
+  const line = photoCreditLine(ev.photoCredit);
+  return line ? `${base}. ${line}` : base;
+}
 const BIO = '📲 التفاصيل في موقعنا: الرابط في البايو';
 
 // X tweet without an external link (X reduces the reach of link posts). Drops optional parts until it fits.
@@ -73,19 +90,23 @@ export function captionsReminder(ev) {
   const urlYt = withUtm(ev.url, 'youtube', 'today_reminder');
 
   const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  const x = fitX(`⏰ تذكير: ${ev.ar}\nReminder: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags,
+  let x = fitX(`⏰ تذكير: ${ev.ar}\nReminder: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags,
     `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
+  const xCredit = photoCreditLine(ev.photoCredit);
+  if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
   const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
+  const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
+  const creditSuffix = credit ? `\n\n${credit}` : '';
   const long = url => `⏰ تذكير: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
     `⏰ Reminder: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}`;
+    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}` + creditSuffix;
 
   // Instagram: links are not clickable in captions → point to the bio link
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);
 
-  const tiktok = `⏰ تذكير: ${ev.ar} | Reminder: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags} #fyp`;
+  const tiktok = `⏰ تذكير: ${ev.ar} | Reminder: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags} #fyp` + creditSuffix;
 
   let ytTitle = `تذكير: ${ev.ar} | ${ev.en}`;
   if ([...ytTitle].length > 95) ytTitle = `تذكير: ${ev.ar}`.slice(0, 95);
@@ -102,13 +123,17 @@ export function captionsToday(ev) {
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const brand = '#اجندة_العالم #WorldDays';
   const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  const x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
+  let x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
+  const xCredit = photoCreditLine(ev.photoCredit);
+  if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
   const urlFb = withUtm(ev.url, 'facebook', 'today_post');
   const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
+  const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
+  const creditSuffix = credit ? `\n\n${credit}` : '';
   const long = url => `📅 اليوم: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
     `📅 Today: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}`;
+    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}` + creditSuffix;
 
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);
