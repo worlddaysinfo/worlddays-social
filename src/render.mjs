@@ -267,7 +267,6 @@ export function cardHtml(ev, W, H, { today = false, reminder = false, background
   // Full-bleed photo with a light edge-to-edge brand band (no boxed panel).
   const photoCss = photo ? `
 .photo{position:absolute;inset:0;z-index:0;background:#171738 url("${cssUrl(background)}") center/cover no-repeat}
-.pill.float{position:absolute;z-index:3;top:${44 * u}px;right:${44 * u}px}
 .band{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:${12 * u}px;
  padding:${220 * u}px ${64 * u}px ${52 * u}px;
  background:linear-gradient(180deg,rgba(16,81,114,0) 0%,rgba(16,81,114,.16) 24%,rgba(49,30,160,.5) 62%,rgba(49,30,160,.72) 100%),
@@ -310,7 +309,6 @@ ${photoCss}
 <body class="${photo ? 'has-photo' : ''}">
 ${photo
     ? `<div class="photo"></div>
-<div class="pill float">${badge}</div>
 <div class="band">
  <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
  <div class="ar" lang="ar" dir="rtl">${esc(ev.ar)}</div>

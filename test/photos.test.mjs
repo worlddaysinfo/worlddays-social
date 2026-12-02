@@ -204,15 +204,18 @@ test('photo cards keep 1080×1350, the badge, connected Arabic, and the gradient
   assert.doesNotMatch(morning, /class="frame"/);
   assert.doesNotMatch(morning, /\.band\{[^}]*border-radius/);
   assert.match(morning, /world-computer-literacy-day-bg\.jpg/);
-  assert.match(morning, /اليوم · TODAY/);
+  assert.doesNotMatch(morning, /اليوم · TODAY/);
+  assert.doesNotMatch(morning, /تذكير · REMINDER/);
+  assert.doesNotMatch(morning, /class="pill/);
   assert.match(morning, /class="when small"/);
   assert.match(morning, /lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية</);
   assert.match(morning, /\.ar\{[^}]*direction:rtl[^}]*\}/);
   assert.doesNotMatch(morning, /\.ar\{[^}]*letter-spacing/);
 
   const evening = cardHtml(ev, FEED_W, FEED_H, { reminder: true, background: 'world-computer-literacy-day-bg.jpg' });
-  assert.match(evening, /تذكير · REMINDER/);
+  assert.doesNotMatch(evening, /تذكير · REMINDER/);
   assert.doesNotMatch(evening, /اليوم · TODAY/);
+  assert.doesNotMatch(evening, /class="pill/);
 
   const fallback = cardHtml(ev, FEED_W, FEED_H, { today: true });
   assert.doesNotMatch(fallback, /has-photo/);
