@@ -18,6 +18,23 @@ const QUESTIONS = {
   national: 'هنّئوا أهلها في الردود 🎉👇', astro: 'هل لاحظتم ذلك عندكم؟ 👇',
 };
 export const questionFor = cat => QUESTIONS[cat] || 'هل كنت تعرف بهذه المناسبة؟ 👇';
+
+// CC BY-SA attribution. No URL here — morning X posts stay link-free; long captions add the file page.
+export function photoCreditLine(credit, { withUrl = false } = {}) {
+  if (!credit || typeof credit !== 'object') return '';
+  const author = String(credit.author || '').trim();
+  const license = String(credit.license || '').trim();
+  if (!author || !license || !/CC\s*BY-SA/i.test(license)) return '';
+  const base = `📷 ${author} · ${license} · Wikimedia Commons`;
+  if (withUrl && credit.sourceUrl) return `${base}\n${credit.sourceUrl}`;
+  return base;
+}
+
+export function altTextFor(ev) {
+  const base = `${ev.ar} — ${ev.en}`;
+  const line = photoCreditLine(ev.photoCredit);
+  return line ? `${base}. ${line}` : base;
+}
 const BIO = '📲 التفاصيل في موقعنا: الرابط في البايو';
 
 // X tweet without an external link (X reduces the reach of link posts). Drops optional parts until it fits.
@@ -47,7 +64,7 @@ function nameTags(ev) {
 }
 
 // Traffic source tags, so the site's analytics show which platform each visitor came from
-const withUtm = (url, source, campaign = 'tomorrow_reminder') =>
+const withUtm = (url, source, campaign = 'today_reminder') =>
   `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=${campaign}`;
 
 // Tweet length as X counts it: every URL = 23, emoji = 2, other characters = 1
@@ -60,32 +77,39 @@ const xLen = s => {
   return n;
 };
 
-export function captions(ev) {
+// Same-day evening reminder (20:30). No relative time words (غداً / tomorrow / اليوم / today),
+// so the caption stays correct in every time zone. X keeps the event-page link; morning stays link-free.
+export function captionsReminder(ev) {
   const d = dateLabels(ev);
   const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
   const nt = nameTags(ev);
   const brand = '#اجندة_العالم #WorldDays';
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
-  const urlX = withUtm(ev.url, 'x'), urlFb = withUtm(ev.url, 'facebook'), urlYt = withUtm(ev.url, 'youtube');
+  const urlX = withUtm(ev.url, 'x', 'today_reminder');
+  const urlFb = withUtm(ev.url, 'facebook', 'today_reminder');
+  const urlYt = withUtm(ev.url, 'youtube', 'today_reminder');
 
-  // X evening tweet (20:30): WITH the link to the event page + a question; the morning tweet is the no-link one
   const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  const x = fitX(`⏰ غداً: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\nTomorrow: ${ev.en}`, [questionFor(ev.cat)], xTags,
+  let x = fitX(`⏰ تذكير: ${ev.ar}\nReminder: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags,
     `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
+  const xCredit = photoCreditLine(ev.photoCredit);
+  if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
   const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
-  const long = url => `⏰ تذكير: غداً ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
-    `⏰ Reminder: tomorrow is ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}`;
+  const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
+  const creditSuffix = credit ? `\n\n${credit}` : '';
+  const long = url => `⏰ تذكير: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
+    `⏰ Reminder: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
+    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}` + creditSuffix;
 
   // Instagram: links are not clickable in captions → point to the bio link
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);
 
-  const tiktok = `⏰ غداً: ${ev.ar} | Tomorrow: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags} #fyp`;
+  const tiktok = `⏰ تذكير: ${ev.ar} | Reminder: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags} #fyp` + creditSuffix;
 
-  let ytTitle = `غداً: ${ev.ar} | ${ev.en}`;
-  if ([...ytTitle].length > 95) ytTitle = `غداً: ${ev.ar}`.slice(0, 95);
+  let ytTitle = `تذكير: ${ev.ar} | ${ev.en}`;
+  if ([...ytTitle].length > 95) ytTitle = `تذكير: ${ev.ar}`.slice(0, 95);
   const youtube = `${long(urlYt)}\n\n#Shorts`;
 
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
@@ -99,13 +123,17 @@ export function captionsToday(ev) {
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const brand = '#اجندة_العالم #WorldDays';
   const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  const x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
+  let x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
+  const xCredit = photoCreditLine(ev.photoCredit);
+  if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
   const urlFb = withUtm(ev.url, 'facebook', 'today_post');
   const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
+  const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
+  const creditSuffix = credit ? `\n\n${credit}` : '';
   const long = url => `📅 اليوم: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
     `📅 Today: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}`;
+    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}` + creditSuffix;
 
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);

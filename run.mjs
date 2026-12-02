@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// World Days — daily "tomorrow" reminders for every event, posted to all social accounts via Buffer.
-//   node run.mjs build     → compute tomorrow's events, render cards + short videos, write media/<date>/manifest.json
+// World Days — same-day morning posts and evening reminders, scheduled on all social accounts via Buffer.
+//   node run.mjs build     → compute today's events, render cards, write media/<date>/manifest-today.json or manifest-reminder.json
 //   node run.mjs publish   → schedule each event on every connected Buffer channel (needs public MEDIA_BASE_URL)
 //   node run.mjs channels  → list Buffer channels (to verify the connection)
 //   node run.mjs preview [YYYY-MM-DD] → like build, for any date (no publishing)
@@ -9,26 +9,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BUNDLE_URL, loadEngine, todayIn, eventsStartingOn } from './src/engine.mjs';
 import { renderCards } from './src/render.mjs';
-import { captions, captionsToday } from './src/captions.mjs';
+import { altTextFor, captionsReminder, captionsToday } from './src/captions.mjs';
 import { listChannels, createPost, countScheduledPosts } from './src/buffer.mjs';
 import { prominence, sortByProminence, planSchedule, FB_MAX_PER_RUN, FB_STAGGER_MIN, localTimeOn, formatInZone } from './src/schedule.mjs';
 
 const TZ = process.env.WD_TIMEZONE || 'Asia/Riyadh';
-// WD_MODE=today → morning posts on X, Facebook and Instagram for the day's prominent events; otherwise evening reminders
-const MODE = process.env.WD_MODE === 'today' ? 'today' : 'tomorrow';
+// WD_MODE=today → morning posts (07:30) for the day's prominent events;
+// otherwise (reminder) → same-day evening reminders at 20:30.
+const MODE = process.env.WD_MODE === 'today' ? 'today' : 'reminder';
 const POST_HOUR = Number(process.env.WD_POST_HOUR || (MODE === 'today' ? 7 : 20));   // 07:30 morning · 20:30 evening
 const POST_MINUTE = Number(process.env.WD_POST_MINUTE || 30);
-const STAGGER_MIN = Number(process.env.WD_STAGGER_MIN || 20);  // minutes between events on the same evening
+const STAGGER_MIN = Number(process.env.WD_STAGGER_MIN || 20);  // minutes between events on the same channel
 const KEY = process.env.BUFFER_API_KEY;
 const MEDIA_BASE = (process.env.MEDIA_BASE_URL || '').replace(/\/$/, '');
 const DRY = process.env.DRY_RUN === '1';
 const NETWORKS = (process.env.WD_NETWORKS || 'twitter,facebook,instagram').split(',').map(x => x.trim().toLowerCase());
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const ymd = d => d.toISOString().slice(0, 10);
+const manifestName = mode => mode === 'today' ? 'manifest-today.json' : 'manifest-reminder.json';
 
 // Morning and evening: events are ranked by prominence (see src/schedule.mjs).
-// Facebook is capped and spaced further apart; X and Instagram are unchanged.
-const MAX_TODAY = Number(process.env.WD_MAX_TODAY || 10); // never queue more events than the per-channel scheduled-post cap
+// Each wave takes the top WD_MAX_PER_WAVE occasions on X and Instagram.
+// Facebook stays at FB_MAX_PER_RUN (default 2) and is spaced further apart.
+const MAX_PER_WAVE = Number(process.env.WD_MAX_PER_WAVE || process.env.WD_MAX_TODAY || 3);
 const SCHEDULED_LIMIT = Number(process.env.WD_SCHEDULED_LIMIT || 10); // Buffer free plan: 10 queued posts per channel
 
 async function build(dateArg) {
@@ -36,23 +39,22 @@ async function build(dateArg) {
     : await (await fetch(BUNDLE_URL, { headers: { 'User-Agent': 'WorldDaysSocialBot/1.0' } })).text();
   const wd = loadEngine(src);
   const today = todayIn(TZ);
-  const target = dateArg ? new Date(dateArg + 'T00:00:00Z') : new Date(today.getTime() + (MODE === 'today' ? 0 : 86400000));
+  const target = dateArg ? new Date(dateArg + 'T00:00:00Z') : today;
   const ref = new Date(target.getTime() - 86400000);
-  let events = sortByProminence(eventsStartingOn(wd, target, ref));
-  if (MODE === 'today') events = events.slice(0, MAX_TODAY);
+  let events = sortByProminence(eventsStartingOn(wd, target, ref)).slice(0, MAX_PER_WAVE);
   const dir = path.join(ROOT, 'media', ymd(target));
   console.log(`[build:${MODE}] ${wd.ALL_EVENTS.length} events in database (${wd.mode}) · ${events.length} selected for ${ymd(target)}`);
   events.forEach(e => console.log('   •', e.ar, '|', e.en));
-  const rendered = events.length ? await renderCards(events, dir, { today: MODE === 'today' }) : [];
+  const rendered = events.length ? await renderCards(events, dir, { today: MODE === 'today', reminder: MODE === 'reminder' }) : [];
   const manifest = {
     date: ymd(target), mode: MODE, generatedAt: new Date().toISOString(),
     items: rendered.map(({ ev, files }) => ({
-      ev, captions: MODE === 'today' ? captionsToday(ev) : captions(ev),
+      ev, captions: MODE === 'today' ? captionsToday(ev) : captionsReminder(ev),
       files: Object.fromEntries(Object.entries(files).map(([k, f]) => [k, path.relative(ROOT, f)])),
     })),
   };
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, MODE === 'today' ? 'manifest-today.json' : 'manifest.json'), JSON.stringify(manifest, null, 2));
+  fs.writeFileSync(path.join(dir, manifestName(MODE)), JSON.stringify(manifest, null, 2));
   pruneOldMedia(14);
   return manifest;
 }
@@ -92,7 +94,7 @@ function inputFor(ch, item, dueAt) {
   const url = f => `${MEDIA_BASE}/${item.files[f]}`;
   const c = item.captions;
   const base = { channelId: ch.id, schedulingType: 'automatic', mode: 'customScheduled', dueAt };
-  const altText = `${item.ev.ar} — ${item.ev.en}`;
+  const altText = altTextFor(item.ev);
   if (s.includes('twitter') || s === 'x') return { ...base, text: c.x, assets: [{ image: { url: url('feed'), metadata: { altText } } }] };
   if (s.includes('facebook')) return { ...base, text: c.facebook, assets: [{ image: { url: url('feed'), metadata: { altText } } }], metadata: { facebook: { type: 'post' } } };
   if (s.includes('instagram')) return { ...base, text: c.instagram, assets: [{ image: { url: url('feed'), metadata: { altText } } }], metadata: { instagram: { type: 'post', shouldShareToFeed: true } } };
@@ -117,16 +119,16 @@ async function publish(manifest) {
   const lateRun = first.getTime() > localTimeToday(POST_HOUR, POST_MINUTE).getTime();
   const gapMin = lateRun ? 2 : STAGGER_MIN;
 
-  // Today posts: fill X first, then Facebook, then Instagram, and never exceed 10 scheduled posts per channel.
-  // Facebook is also capped at FB_MAX_PER_RUN per run and spaced FB_STAGGER_MIN minutes apart (X/Instagram unchanged).
+  // Fill X first, then Facebook, then Instagram, and never exceed 10 scheduled posts per channel.
+  // Facebook is also capped at FB_MAX_PER_RUN per run and spaced FB_STAGGER_MIN minutes apart.
   const room = new Map();
-  if (manifest.mode === 'today' && !DRY) {
+  if (!DRY) {
     for (const ch of channels) {
       const n = await countScheduledPosts(KEY, ch.organizationId, ch.id);
       room.set(ch.id, Math.max(0, SCHEDULED_LIMIT - n));
       console.log(`   queue ${ch.service}:${ch.name} ${n}/${SCHEDULED_LIMIT} scheduled`);
     }
-  } else if (manifest.mode === 'today') {
+  } else {
     for (const ch of channels) room.set(ch.id, SCHEDULED_LIMIT);
   }
 
@@ -140,13 +142,11 @@ async function publish(manifest) {
     log,
     date: manifest.date,
     mode: manifest.mode,
-    room: manifest.mode === 'today' ? room : undefined,
+    room,
   });
   const itemBySlug = new Map(manifest.items.map(i => [i.ev.slug, i]));
 
-  const waves = manifest.mode === 'today'
-    ? [0, 1, 2, 9].map(pri => channels.filter(ch => channelPriority(ch) === pri)).filter(w => w.length)
-    : [channels];
+  const waves = [0, 1, 2, 9].map(pri => channels.filter(ch => channelPriority(ch) === pri)).filter(w => w.length);
 
   for (const wave of waves) {
     const waveIds = new Set(wave.map(ch => ch.id));
@@ -208,29 +208,35 @@ function mockChannels() {
   ].sort((a, b) => channelPriority(a) - channelPriority(b));
 }
 
+function loadManifest(date) {
+  const dir = path.join(ROOT, 'media', date);
+  for (const name of ['manifest-today.json', 'manifest-reminder.json', 'manifest.json']) {
+    const mfPath = path.join(dir, name);
+    if (fs.existsSync(mfPath)) return JSON.parse(fs.readFileSync(mfPath, 'utf8'));
+  }
+  throw new Error('No manifest for ' + date + ' — run build first (or preview ' + date + ')');
+}
+
 /** Print morning + evening schedules for a date, without calling Buffer. */
 function planForDate(date) {
-  const dir = path.join(ROOT, 'media', date);
-  const mfPath = path.join(dir, 'manifest.json');
-  if (!fs.existsSync(mfPath)) throw new Error('No manifest for ' + date + ' — run build first (or preview ' + date + ')');
-  const manifest = JSON.parse(fs.readFileSync(mfPath, 'utf8'));
-  const events = sortByProminence(manifest.items.map(i => i.ev));
+  const manifest = loadManifest(date);
+  const events = sortByProminence(manifest.items.map(i => i.ev)).slice(0, MAX_PER_WAVE);
   const channels = mockChannels();
-  // Evening reminders go out at 20:30 the night before; morning today posts at 07:30 on the date.
-  const evFirst = localTimeOn(ymd(new Date(Date.parse(date + 'T00:00:00Z') - 86400000)), 20, 30, TZ);
+  // Both waves are about the same date: morning at 07:30, same-day reminder at 20:30.
+  const evFirst = localTimeOn(date, 20, 30, TZ);
   const moFirst = localTimeOn(date, 7, 30, TZ);
   const evening = planSchedule({
     events, channels, first: evFirst, gapMin: STAGGER_MIN,
     fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,
-    date, mode: 'tomorrow',
+    date, mode: 'reminder',
   });
   const morning = planSchedule({
-    events: events.slice(0, MAX_TODAY), channels, first: moFirst, gapMin: STAGGER_MIN,
+    events, channels, first: moFirst, gapMin: STAGGER_MIN,
     fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,
     date, mode: 'today',
   });
-  printPlan(`Evening reminders for ${date}  (start ${formatInZone(evFirst, TZ)})`, evening);
   printPlan(`Morning today posts on ${date}  (start ${formatInZone(moFirst, TZ)})`, morning);
+  printPlan(`Evening reminders for ${date}  (start ${formatInZone(evFirst, TZ)})`, evening);
 }
 
 const [cmd, arg] = process.argv.slice(2);
@@ -238,11 +244,11 @@ if (cmd === 'build') await build();
 else if (cmd === 'preview') await build(arg);
 else if (cmd === 'publish') {
   const dir = path.join(ROOT, 'media');
-  const date = arg || ymd(new Date(todayIn(TZ).getTime() + (MODE === 'today' ? 0 : 86400000)));
-  const mf = path.join(dir, date, MODE === 'today' ? 'manifest-today.json' : 'manifest.json');
+  const date = arg || ymd(todayIn(TZ));
+  const mf = path.join(dir, date, manifestName(MODE));
   if (!fs.existsSync(mf)) throw new Error('No manifest for ' + date + ' — run build first');
   await publish(JSON.parse(fs.readFileSync(mf, 'utf8')));
 }
-else if (cmd === 'plan') planForDate(arg || ymd(new Date(todayIn(TZ).getTime() + 86400000)));
+else if (cmd === 'plan') planForDate(arg || ymd(todayIn(TZ)));
 else if (cmd === 'channels') console.table(await listChannels(KEY));
 else console.log('usage: node run.mjs build|publish|channels|preview|plan [date]');
