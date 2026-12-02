@@ -6,7 +6,8 @@
     "build": "node run.mjs build",
     "publish": "node run.mjs publish",
     "channels": "node run.mjs channels",
-    "preview": "node run.mjs preview"
+    "preview": "node run.mjs preview",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.0",

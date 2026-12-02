@@ -32,12 +32,14 @@ export function isFacebook(ch) {
 }
 
 function logKey(date, mode, slug, channelId) {
-  const kp = mode === 'today' ? 'today|' : '';
-  return `${date}|${kp}${slug}|${channelId}`;
+  // Always include a mode prefix so reminder keys never collide with old
+  // "tomorrow" keys (`date|slug|channelId`) or with morning `today` keys.
+  const kp = mode === 'today' ? 'today' : 'reminder';
+  return `${date}|${kp}|${slug}|${channelId}`;
 }
 
 /**
- * Build the per-channel post plan for one run (today or tomorrow reminders).
+ * Build the per-channel post plan for one run (morning today posts or same-day evening reminders).
  * X and Instagram keep the regular stagger. Facebook only gets the top
  * FB_MAX_PER_RUN occasions, at least FB_STAGGER_MIN minutes apart.
  * Does not mutate `room`.
