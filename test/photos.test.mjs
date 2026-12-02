@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   applyPhotoCredit, backgroundFileName, badgeText, cacheBackground, cardHtml,
-  commonsFileTitle, FEED_H, FEED_W, parseCommonsCredit, stripHtml,
+  commonsFileTitle, FEED_H, FEED_W, findAiBackground, parseCommonsCredit,
+  selectCardBackground, stripHtml,
 } from '../src/render.mjs';
 import { extractImgMap, indexImagesBySlug, photoUrlFor } from '../src/engine.mjs';
 
@@ -224,4 +225,68 @@ test('photo cards keep 1080×1350, the badge, connected Arabic, and the gradient
   assert.match(fallback, /اليوم · TODAY/);
   assert.match(fallback, /linear-gradient\(150deg,#4f46e5/);
   assert.match(fallback, /lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية</);
+});
+
+test('an AI background is preferred and drops the Wikimedia credit', async () => {
+  const aiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-ai-'));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-out-'));
+  fs.writeFileSync(path.join(aiDir, 'uae-national-day.jpg'), JPEG);
+  let fetched = false;
+  const occasion = {
+    slug: 'uae-national-day',
+    photo: 'https://upload.wikimedia.org/wikipedia/commons/a/a/x.jpg',
+    photoCredit: { author: 'Someone', license: 'CC BY-SA 4.0', sourceUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg' },
+  };
+  const chosen = await selectCardBackground(occasion, out, {
+    aiDir,
+    fetchImpl: async () => { fetched = true; throw new Error('should not fetch'); },
+  });
+  assert.equal(chosen.kind, 'ai');
+  assert.match(chosen.cssPath, /uae-national-day\.jpg$/);
+  assert.equal(fetched, false);
+  assert.equal(occasion.photoCredit, undefined);
+  fs.rmSync(aiDir, { recursive: true, force: true });
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('without an AI background the card uses Commons, then the gradient', async () => {
+  const aiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-ai-empty-'));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-out-'));
+  const occasion = {
+    ...ev,
+    photoCredit: { author: 'Someone', license: 'CC BY-SA 2.0' },
+  };
+  const commons = await selectCardBackground(occasion, out, {
+    aiDir,
+    fetchImpl: async (url) => {
+      if (String(url).includes('api.php')) return http('', { type: 'application/json', json: CREDIT_API });
+      return http(JPEG, { type: 'image/jpeg' });
+    },
+  });
+  assert.equal(commons.kind, 'commons');
+  assert.equal(commons.cssPath, 'world-computer-literacy-day-bg.jpg');
+  assert.equal(occasion.photoCredit.author, 'Michael Surran');
+  assert.equal(occasion.photoCredit.license, 'CC BY-SA 2.0');
+
+  const missing = {
+    slug: 'no-such-day',
+    photo: 'https://upload.wikimedia.org/wikipedia/commons/a/a/x.jpg',
+    photoCredit: { author: 'Someone', license: 'CC BY-SA 2.0' },
+  };
+  const gradient = await selectCardBackground(missing, out, {
+    aiDir,
+    fetchImpl: async () => { throw new Error('offline'); },
+  });
+  assert.equal(gradient.kind, 'gradient');
+  assert.equal(gradient.cssPath, '');
+  assert.equal(missing.photoCredit, undefined);
+  fs.rmSync(aiDir, { recursive: true, force: true });
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('committed AI backgrounds are used for their slugs and path traversal is ignored', () => {
+  assert.match(findAiBackground('uae-national-day'), /media\/ai-bg\/uae-national-day\.jpg$/);
+  assert.match(findAiBackground('world-futures-day'), /media\/ai-bg\/world-futures-day\.jpg$/);
+  assert.equal(findAiBackground('world-computer-literacy-day'), '');
+  assert.equal(findAiBackground('../uae-national-day'), '');
 });

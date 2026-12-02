@@ -1,6 +1,6 @@
-// Renders branded reminder cards with the site's identity (Alexandria font, globe mark, category colour gradient).
-// When the occasion has a Wikimedia Commons photo, the card uses that photo plus a brand frame.
-// A failed download never fails the run — the card falls back to the gradient design.
+// Renders branded reminder cards with the site's identity (Alexandria font, globe mark).
+// Photo order: media/ai-bg/<slug>.jpg, then a Wikimedia Commons photo, then the gradient card.
+// AI backgrounds carry no credit. A failed Commons download never fails the run.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -8,9 +8,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 export const FEED_W = 1080;
 export const FEED_H = 1350;
+export const AI_BG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../media/ai-bg');
 
 const require = createRequire(import.meta.url);
 const fontDir = path.dirname(require.resolve('@fontsource-variable/alexandria/package.json')) + '/files/';
@@ -131,6 +133,41 @@ function fileIsJpeg(p) {
   } catch {
     return false;
   }
+}
+
+/** media/ai-bg/<slug>.jpg when that file is a real JPEG. */
+export function findAiBackground(slug, dir = AI_BG_DIR) {
+  if (!/^[a-z0-9-]{1,80}$/.test(String(slug || ''))) return '';
+  const file = path.join(dir, `${slug}.jpg`);
+  return fileIsJpeg(file) ? file : '';
+}
+
+function cssFileUrl(absPath) {
+  const resolved = path.resolve(absPath);
+  return 'file://' + resolved.split('/').map((seg, i) => (i === 0 ? '' : encodeURIComponent(seg))).join('/');
+}
+
+/**
+ * AI background first, then a cached Commons photo, then no photo (gradient card).
+ * An AI background clears any Wikimedia credit. Never throws.
+ */
+export async function selectCardBackground(ev, outDir, opts = {}) {
+  const ai = findAiBackground(ev?.slug, opts.aiDir || AI_BG_DIR);
+  if (ai) {
+    if (ev) delete ev.photoCredit;
+    return { kind: 'ai', cssPath: cssFileUrl(ai) };
+  }
+  try {
+    const cached = await cacheBackground(ev, outDir, opts);
+    if (cached?.path) {
+      applyPhotoCredit(ev, cached.credit);
+      return { kind: 'commons', cssPath: path.basename(cached.path) };
+    }
+  } catch (e) {
+    console.warn(`[render] background skipped for ${ev?.slug || '?'}: ${e.message}`);
+  }
+  if (ev) delete ev.photoCredit;
+  return { kind: 'gradient', cssPath: '' };
 }
 
 function looksLikeImage(buf) {
@@ -343,17 +380,9 @@ export async function renderCards(events, outDir, { today = false, reminder = fa
   const results = [];
   try {
     for (const ev of events) {
-      let background = '';
-      try {
-        const cached = await cacheBackground(ev, outDir);
-        if (cached?.path) background = path.basename(cached.path);
-        applyPhotoCredit(ev, cached?.credit);
-      } catch (e) {
-        console.warn(`[render] background skipped for ${ev.slug}: ${e.message}`);
-        applyPhotoCredit(ev, null);
-        background = '';
-      }
-      console.log(background ? `   • photo ${ev.slug}` : `   • gradient ${ev.slug}`);
+      const chosen = await selectCardBackground(ev, outDir);
+      const background = chosen.cssPath;
+      console.log(`   • ${chosen.kind} ${ev.slug}`);
       const files = {};
       for (const [key, W, H] of (process.env.WD_VIDEO === '1' ? [['feed', FEED_W, FEED_H], ['tall', 1080, 1920]] : [['feed', FEED_W, FEED_H]])) {
         const page = await browser.newPage({ viewport: { width: W, height: H } });
