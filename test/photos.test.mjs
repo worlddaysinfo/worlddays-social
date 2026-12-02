@@ -198,8 +198,11 @@ test('photo cards keep 1080×1350, the badge, connected Arabic, and the gradient
   const morning = cardHtml(ev, FEED_W, FEED_H, { today: true, background: 'world-computer-literacy-day-bg.jpg' });
   assert.match(morning, /width:1080px;height:1350px/);
   assert.match(morning, /class="has-photo"/);
-  assert.match(morning, /class="frame"/);
-  assert.match(morning, /class="scrim"/);
+  assert.match(morning, /class="photo"/);
+  assert.match(morning, /\.photo\{[^}]*inset:0/);
+  assert.match(morning, /class="band"/);
+  assert.doesNotMatch(morning, /class="frame"/);
+  assert.doesNotMatch(morning, /\.band\{[^}]*border-radius/);
   assert.match(morning, /world-computer-literacy-day-bg\.jpg/);
   assert.match(morning, /اليوم · TODAY/);
   assert.match(morning, /class="when small"/);

@@ -262,24 +262,21 @@ export function cardHtml(ev, W, H, { today = false, reminder = false, background
   const enSize = (ev.en.length > 70 ? 32 : ev.en.length > 45 ? 38 : 44) * u;
   const photo = Boolean(background);
   const badge = badgeText({ today, reminder });
+  const photoAr = (arLen > 60 ? 52 : arLen > 40 ? 60 : arLen > 24 ? 72 : 84) * u;
+  const photoEn = (ev.en.length > 70 ? 28 : ev.en.length > 45 ? 32 : 36) * u;
+  // Full-bleed photo with a light edge-to-edge brand band (no boxed panel).
   const photoCss = photo ? `
 .photo{position:absolute;inset:0;z-index:0;background:#171738 url("${cssUrl(background)}") center/cover no-repeat}
-.scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(12,18,48,.66) 0%,rgba(12,18,48,.08) 18%,rgba(12,18,48,0) 42%,rgba(23,23,56,.35) 100%)}
-.frame{position:absolute;inset:${22 * u}px;z-index:4;pointer-events:none;border-radius:${40 * u}px;border:${5 * u}px solid transparent;
- background:linear-gradient(140deg,#7fd0ea,#105172 18%,#331ea0 48%,#973ac4 74%,#fa705f) border-box;
- -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-body.has-photo .wrap{z-index:2}
-body.has-photo .mid{flex:0 0 auto;margin-top:auto;justify-content:flex-end;gap:${18 * u}px;position:relative;
- background:linear-gradient(115deg,rgba(16,81,114,.94) 0%,rgba(49,30,160,.93) 55%,rgba(151,58,196,.92) 100%);
- border-radius:${32 * u}px;padding:${32 * u}px ${32 * u}px ${22 * u}px;border:1px solid rgba(255,255,255,.2);
- box-shadow:0 ${18 * u}px ${50 * u}px rgba(16,23,56,.35)}
-body.has-photo .mid:before{content:"";position:absolute;left:0;right:0;top:0;height:${7 * u}px;border-radius:${32 * u}px ${32 * u}px 0 0;
- background:linear-gradient(90deg,#105172,#331ea0,#973ac4,#e4738c,#fa705f)}
-body.has-photo .when.small{margin-top:${8 * u}px;padding-top:${12 * u}px;gap:${4 * u}px}
-body.has-photo .when.small .a{font-size:${24 * u}px}
-body.has-photo .when.small .e{font-size:${20 * u}px}
-body.has-photo .loc{font-size:${22 * u}px}
-body.has-photo .ar{line-height:1.35}` : '';
+.pill.float{position:absolute;z-index:3;top:${44 * u}px;right:${44 * u}px}
+.band{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:${12 * u}px;
+ padding:${220 * u}px ${64 * u}px ${52 * u}px;
+ background:linear-gradient(180deg,rgba(16,81,114,0) 0%,rgba(16,81,114,.16) 24%,rgba(49,30,160,.5) 62%,rgba(49,30,160,.72) 100%),
+ linear-gradient(100deg,rgba(16,81,114,.18),rgba(151,58,196,.1) 62%,rgba(250,112,95,.16))}
+.band .ar{font-size:${photoAr}px;text-shadow:0 ${2 * u}px ${18 * u}px rgba(16,23,56,.4)}
+.band .en{font-size:${photoEn}px;color:#f3efff;text-shadow:0 ${1 * u}px ${12 * u}px rgba(16,23,56,.35)}
+.band .when.small{display:flex;flex-direction:row;justify-content:space-between;align-items:baseline;gap:${18 * u}px;margin:0;padding:${6 * u}px 0 0;border-top:0}
+.band .when.small .a{font-size:${22 * u}px;font-weight:600}
+.band .when.small .e{font-size:${20 * u}px}` : '';
   return `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:A;src:url(file://${fontDir}alexandria-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:A;src:url(file://${fontDir}alexandria-latin-wght-normal.woff2);font-weight:100 900}
@@ -312,8 +309,15 @@ ${photoCss}
 </style>
 <body class="${photo ? 'has-photo' : ''}">
 ${photo
-    ? `<div class="photo"></div><div class="scrim"></div><div class="frame"></div>`
-    : `<svg class="orb" viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#fff" stroke-width="${2 * u}" transform="rotate(-22 ${W * .2} ${H * .55})"><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * .9}" ry="${W * .3}"/><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * 1.2}" ry="${W * .42}"/></g></svg>`}
+    ? `<div class="photo"></div>
+<div class="pill float">${badge}</div>
+<div class="band">
+ <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
+ <div class="ar" lang="ar" dir="rtl">${esc(ev.ar)}</div>
+ <div class="en" lang="en" dir="ltr">${esc(ev.en)}</div>
+ <div class="when small"><div class="a">${esc(dl.ar)}</div><div class="e">${esc(dl.en)}</div></div>
+</div>`
+    : `<svg class="orb" viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#fff" stroke-width="${2 * u}" transform="rotate(-22 ${W * .2} ${H * .55})"><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * .9}" ry="${W * .3}"/><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * 1.2}" ry="${W * .42}"/></g></svg>
 <div class="wrap">
  <div class="top">
   <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
@@ -323,11 +327,12 @@ ${photo
   <div class="chip">${esc(ev.catAr)} · ${esc(ev.catEn)}</div>
   <div class="ar" lang="ar" dir="rtl">${esc(ev.ar)}</div>
   <div class="en" lang="en" dir="ltr">${esc(ev.en)}</div>
-  <div class="when${photo ? ' small' : ''}"><div class="a">🗓️ ${esc(dl.ar)}</div><div class="e">${esc(dl.en)}</div>
+  <div class="when"><div class="a">🗓️ ${esc(dl.ar)}</div><div class="e">${esc(dl.en)}</div>
   ${ev.locAr ? `<div class="loc">📍 ${esc(ev.locAr)}</div>` : ''}</div>
  </div>
  <div class="bot"><div class="url">worlddays.info</div><div class="tm">أجندة العالم</div></div>
-</div></body>`;
+</div>`}
+</body>`;
 }
 
 export async function renderCards(events, outDir, { today = false, reminder = false } = {}) {
