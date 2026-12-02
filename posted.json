@@ -282,5 +282,61 @@
   "2026-12-02|laos-national-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b0efc9f6ff0c953ae2a693f",
     "dueAt": "2026-12-01T18:30:00.000Z"
+  },
+  "2026-12-02|today|uae-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0f9b3c5cc14d2c86c4004d",
+    "dueAt": "2026-12-02T04:30:00.000Z"
+  },
+  "2026-12-02|today|world-futures-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0f9b3d667b9591ec0c064e",
+    "dueAt": "2026-12-02T04:50:00.000Z"
+  },
+  "2026-12-02|today|international-day-for-the-abolition-of-slavery|6b0ada878541f09ecbd34919": {
+    "id": "6b0f9b3d667b9591ec0c0690",
+    "dueAt": "2026-12-02T05:10:00.000Z"
+  },
+  "2026-12-02|today|world-computer-literacy-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0f9b3ec64318af52684df1",
+    "dueAt": "2026-12-02T05:30:00.000Z"
+  },
+  "2026-12-02|today|international-model-railway-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0f9b3e4d8d8b8a736198fc",
+    "dueAt": "2026-12-02T05:50:00.000Z"
+  },
+  "2026-12-02|today|laos-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b0f9b3f667b9591ec0c06c5",
+    "dueAt": "2026-12-02T06:10:00.000Z"
+  },
+  "2026-12-02|today|uae-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0f9b3fc64318af52684e31",
+    "dueAt": "2026-12-02T04:30:00.000Z"
+  },
+  "2026-12-02|today|world-futures-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b0f9b3f667b9591ec0c06ec",
+    "dueAt": "2026-12-02T05:30:00.000Z"
+  },
+  "2026-12-02|today|uae-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0f9b3f667b9591ec0c0737",
+    "dueAt": "2026-12-02T04:30:00.000Z"
+  },
+  "2026-12-02|today|world-futures-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0f9b3ff77e1a4f4aad0179",
+    "dueAt": "2026-12-02T04:50:00.000Z"
+  },
+  "2026-12-02|today|international-day-for-the-abolition-of-slavery|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0f9b40a547c92df83e01cd",
+    "dueAt": "2026-12-02T05:10:00.000Z"
+  },
+  "2026-12-02|today|world-computer-literacy-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0f9b40f77e1a4f4aad019f",
+    "dueAt": "2026-12-02T05:30:00.000Z"
+  },
+  "2026-12-02|today|international-model-railway-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0f9b405cc14d2c86c4024d",
+    "dueAt": "2026-12-02T05:50:00.000Z"
+  },
+  "2026-12-02|today|laos-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b0f9b40a547c92df83e01f9",
+    "dueAt": "2026-12-02T06:10:00.000Z"
   }
 }
