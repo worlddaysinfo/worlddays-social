@@ -394,5 +394,29 @@
   "2026-12-03|today|red-sea-international-film-festival|6b0ada4c8541f09ecbd34724": {
     "id": "6b10f0c229c7a3183ccca759",
     "dueAt": "2026-12-03T04:37:00.240Z"
+  },
+  "2026-12-03|reminder|international-day-of-persons-with-disabilities|6b0ada878541f09ecbd34919": {
+    "id": "6b119f9ab9ee8a2976d45f35",
+    "dueAt": "2026-12-03T17:30:00.000Z"
+  },
+  "2026-12-03|reminder|red-sea-international-film-festival|6b0ada878541f09ecbd34919": {
+    "id": "6b119f9b0d0c71d806765b62",
+    "dueAt": "2026-12-03T17:50:00.000Z"
+  },
+  "2026-12-03|reminder|international-day-of-persons-with-disabilities|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b119f9cb9ee8a2976d45fb5",
+    "dueAt": "2026-12-03T17:30:00.000Z"
+  },
+  "2026-12-03|reminder|red-sea-international-film-festival|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b119f9ccdbf63cbfa292b7c",
+    "dueAt": "2026-12-03T18:30:00.000Z"
+  },
+  "2026-12-03|reminder|international-day-of-persons-with-disabilities|6b0ada4c8541f09ecbd34724": {
+    "id": "6b119f9c3492fe7ac0c7cdb8",
+    "dueAt": "2026-12-03T17:30:00.000Z"
+  },
+  "2026-12-03|reminder|red-sea-international-film-festival|6b0ada4c8541f09ecbd34724": {
+    "id": "6b119f9db9ee8a2976d45ff8",
+    "dueAt": "2026-12-03T17:50:00.000Z"
   }
 }
