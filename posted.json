@@ -370,5 +370,29 @@
   "2026-12-02|reminder|international-day-for-the-abolition-of-slavery|6b0ada4c8541f09ecbd34724": {
     "id": "6b104ec1dfe8ae83e7a65761",
     "dueAt": "2026-12-02T18:10:00.000Z"
+  },
+  "2026-12-03|today|international-day-of-persons-with-disabilities|6b0ada878541f09ecbd34919": {
+    "id": "6b10f0c1f0f85dd52c55b0d4",
+    "dueAt": "2026-12-03T04:35:00.240Z"
+  },
+  "2026-12-03|today|red-sea-international-film-festival|6b0ada878541f09ecbd34919": {
+    "id": "6b10f0c1f2ff418fa8ac2df4",
+    "dueAt": "2026-12-03T04:37:00.240Z"
+  },
+  "2026-12-03|today|international-day-of-persons-with-disabilities|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b10f0c1f0f85dd52c55b177",
+    "dueAt": "2026-12-03T04:35:00.240Z"
+  },
+  "2026-12-03|today|red-sea-international-film-festival|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b10f0c15b599d9ceaa9c60d",
+    "dueAt": "2026-12-03T05:35:00.240Z"
+  },
+  "2026-12-03|today|international-day-of-persons-with-disabilities|6b0ada4c8541f09ecbd34724": {
+    "id": "6b10f0c2f0f85dd52c55b1a0",
+    "dueAt": "2026-12-03T04:35:00.240Z"
+  },
+  "2026-12-03|today|red-sea-international-film-festival|6b0ada4c8541f09ecbd34724": {
+    "id": "6b10f0c229c7a3183ccca759",
+    "dueAt": "2026-12-03T04:37:00.240Z"
   }
 }
