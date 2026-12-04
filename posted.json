@@ -442,5 +442,37 @@
   "2026-12-04|today|international-day-of-banks|6b0ada4c8541f09ecbd34724": {
     "id": "6b12361e87adb08dd0bf19be",
     "dueAt": "2026-12-04T04:50:00.000Z"
+  },
+  "2026-12-05|hanukkah|6b0ada878541f09ecbd34919": {
+    "id": "6b12e36710d0500bceb29d24",
+    "dueAt": "2026-12-04T17:30:00.000Z"
+  },
+  "2026-12-05|international-volunteer-day|6b0ada878541f09ecbd34919": {
+    "id": "6b12e368aff190f1c3397cef",
+    "dueAt": "2026-12-04T17:50:00.000Z"
+  },
+  "2026-12-05|world-soil-day|6b0ada878541f09ecbd34919": {
+    "id": "6b12e3681417299ecc025e0d",
+    "dueAt": "2026-12-04T18:10:00.000Z"
+  },
+  "2026-12-05|hanukkah|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b12e369aff190f1c3397dbf",
+    "dueAt": "2026-12-04T17:30:00.000Z"
+  },
+  "2026-12-05|international-volunteer-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b12e3691417299ecc025e42",
+    "dueAt": "2026-12-04T18:30:00.000Z"
+  },
+  "2026-12-05|hanukkah|6b0ada4c8541f09ecbd34724": {
+    "id": "6b12e36910d0500bceb29d7a",
+    "dueAt": "2026-12-04T17:30:00.000Z"
+  },
+  "2026-12-05|international-volunteer-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b12e3691417299ecc025ede",
+    "dueAt": "2026-12-04T17:50:00.000Z"
+  },
+  "2026-12-05|world-soil-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b12e36a955a075d98a827f4",
+    "dueAt": "2026-12-04T18:10:00.000Z"
   }
 }
