@@ -10,7 +10,7 @@ const CAT_TAGS = {
 
 // One short question per category: replies are what X rewards most
 const QUESTIONS = {
-  un: 'ما رأيك في أهمية هذا اليوم؟ 👇', health: 'هل تعرف أحداً يحتاج هذا التذكير؟ شاركه 👇',
+  un: 'ما رأيك في أهمية هذا اليوم؟ 👇', health: 'هل تعرف أحداً يهمه هذا اليوم؟ شاركه 👇',
   env: 'ماذا تفعل أنت لأجل البيئة؟ 🌱👇', tech: 'ما أكثر ما يشدّك في هذا المجال؟ 👇',
   culture: 'هل تحتفلون بها عندكم؟ 👇', edu: 'ما أثر التعليم في حياتك؟ 👇',
   social: 'كيف نصنع فرقاً في هذه القضية؟ 👇', econ: 'هل تستعد لها؟ 👇', sport: 'من تشجّع؟ 👇',
@@ -19,7 +19,6 @@ const QUESTIONS = {
 };
 export const questionFor = cat => QUESTIONS[cat] || 'هل كنت تعرف بهذه المناسبة؟ 👇';
 
-// CC BY-SA attribution. No URL here — morning X posts stay link-free; long captions add the file page.
 export function photoCreditLine(credit, { withUrl = false } = {}) {
   if (!credit || typeof credit !== 'object') return '';
   const author = String(credit.author || '').trim();
@@ -35,9 +34,8 @@ export function altTextFor(ev) {
   const line = photoCreditLine(ev.photoCredit);
   return line ? `${base}. ${line}` : base;
 }
-const BIO = '📲 التفاصيل في موقعنا: الرابط في البايو';
 
-// X tweet without an external link (X reduces the reach of link posts). Drops optional parts until it fits.
+// X tweet. Drops optional parts until it fits. The link in the tail is kept.
 function fitX(head, opt, tags, tail = '') {
   const parts = [...opt];
   for (;;) {
@@ -78,11 +76,6 @@ const xLen = s => {
   }
   return n;
 };
-
-// Brand hashtags live on the opening line only (no hamza in #اجندة_العالم).
-function openingLine(lead, name) {
-  return `${lead}: ${name} ${BRAND}`;
-}
 
 // Category and name tags for the footer. The brand pair is not repeated here.
 function footerTags(ev) {
@@ -131,25 +124,8 @@ export function captionsTomorrow(ev) {
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
 }
 
-// Morning reminder (08:00 Asia/Riyadh) of the occasions announced the previous evening.
-// X stays link-free for reach. No «غداً» / Tomorrow and no «اليوم» / Today.
+// Morning 08:00 post. Same words as the evening announcement; only the publish time differs.
+// No «تذكير» / Reminder, and no «غداً» / Tomorrow.
 export function captionsReminder(ev) {
-  const d = dateLabels(ev);
-  const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
-  const tags = footerTags(ev);
-  const urlFb = withUtm(ev.url, 'facebook', 'morning_reminder');
-
-  let x = fitX(`${openingLine('تذكير', ev.ar)}\nReminder: ${ev.en}${loc}`, [questionFor(ev.cat)], tags.x, BIO);
-  const xCredit = photoCreditLine(ev.photoCredit);
-  if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
-
-  const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
-  const creditSuffix = credit ? `\n\n${credit}` : '';
-  const long = url => `${openingLine('تذكير', ev.ar)}\n🗓️ ${d.ar}${loc}\n\n` +
-    `Reminder: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags.long}` + creditSuffix;
-
-  const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
-  const facebook = long(urlFb);
-  return { x, facebook, instagram };
+  return captionsTomorrow(ev);
 }

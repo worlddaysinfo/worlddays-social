@@ -23,10 +23,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 const UA = 'WorldDaysSocialBot/1.0 (https://worlddays.info; social@worlddays.info)';
 
-export function badgeText({ today = false, reminder = false } = {}) {
-  if (reminder) return 'تذكير · REMINDER';
-  if (today) return 'اليوم · TODAY';
-  return 'تذكير · REMINDER';
+// No relative label on the card. Photo cards never had a pill; gradient cards
+// used to print «تذكير · REMINDER» or «اليوم · TODAY». Neither is drawn now.
+export function badgeText() {
+  return '';
 }
 
 export function backgroundFileName(slug) {
@@ -290,7 +290,7 @@ function cssUrl(rel) {
   return String(rel).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
-export function cardHtml(ev, W, H, { today = false, reminder = false, background = '' } = {}) {
+export function cardHtml(ev, W, H, { background = '' } = {}) {
   const tall = H / W > 1.5;
   const u = W / 1080;
   const dl = dateLabels(ev);
@@ -298,7 +298,6 @@ export function cardHtml(ev, W, H, { today = false, reminder = false, background
   const arSize = (arLen > 60 ? 62 : arLen > 40 ? 74 : arLen > 24 ? 88 : 104) * u;
   const enSize = (ev.en.length > 70 ? 32 : ev.en.length > 45 ? 38 : 44) * u;
   const photo = Boolean(background);
-  const badge = badgeText({ today, reminder });
   const photoAr = (arLen > 60 ? 52 : arLen > 40 ? 60 : arLen > 24 ? 72 : 84) * u;
   const photoEn = (ev.en.length > 70 ? 28 : ev.en.length > 45 ? 32 : 36) * u;
   // Full-bleed photo with a light edge-to-edge brand band (no boxed panel).
@@ -329,7 +328,6 @@ body{width:${W}px;height:${H}px;font-family:A,sans-serif;color:#fff;overflow:hid
 .brand .m svg{width:${70 * u}px}
 .lat{font-size:${40 * u}px;font-weight:800;line-height:1}
 .lat i{font-style:normal;background:linear-gradient(90deg,#c08af0,#e4738c,#fa705f);-webkit-background-clip:text;color:transparent}
-.pill{background:linear-gradient(135deg,#F26A1B,#FF8A3D);border-radius:999px;padding:${14 * u}px ${30 * u}px;font-weight:800;font-size:${32 * u}px;box-shadow:0 ${10 * u}px ${30 * u}px rgba(242,106,27,.35)}
 .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:${tall ? 34 * u : 24 * u}px}
 .chip{align-self:flex-end;direction:rtl;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);border-radius:999px;padding:${8 * u}px ${22 * u}px;font-size:${26 * u}px;font-weight:600}
 .ar{direction:rtl;text-align:right;font-weight:800;font-size:${arSize}px;line-height:1.35;font-family:A,sans-serif}
@@ -356,7 +354,6 @@ ${photo
 <div class="wrap">
  <div class="top">
   <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
-  <div class="pill">${badge}</div>
  </div>
  <div class="mid">
   <div class="chip">${esc(ev.catAr)} · ${esc(ev.catEn)}</div>

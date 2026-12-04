@@ -190,13 +190,14 @@ test('a PNG Commons thumb is stored as a JPEG and a later failure still keeps th
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('photo cards keep 1080×1350, the badge, connected Arabic, and the gradient fallback', () => {
+test('photo cards keep 1080×1350, connected Arabic, and no تذكير pill on the gradient fallback', () => {
   assert.equal(FEED_W, 1080);
   assert.equal(FEED_H, 1350);
-  assert.equal(badgeText({ today: true }), 'اليوم · TODAY');
-  assert.equal(badgeText({ reminder: true }), 'تذكير · REMINDER');
+  assert.equal(badgeText(), '');
+  assert.equal(badgeText({ today: true }), '');
+  assert.equal(badgeText({ reminder: true }), '');
 
-  const morning = cardHtml(ev, FEED_W, FEED_H, { today: true, background: 'world-computer-literacy-day-bg.jpg' });
+  const morning = cardHtml(ev, FEED_W, FEED_H, { background: 'world-computer-literacy-day-bg.jpg' });
   assert.match(morning, /width:1080px;height:1350px/);
   assert.match(morning, /class="has-photo"/);
   assert.match(morning, /class="photo"/);
@@ -218,13 +219,18 @@ test('photo cards keep 1080×1350, the badge, connected Arabic, and the gradient
   assert.doesNotMatch(evening, /اليوم · TODAY/);
   assert.doesNotMatch(evening, /class="pill/);
 
-  const fallback = cardHtml(ev, FEED_W, FEED_H, { today: true });
-  assert.doesNotMatch(fallback, /has-photo/);
-  assert.doesNotMatch(fallback, /class="frame"/);
-  assert.doesNotMatch(fallback, /-bg\.jpg/);
-  assert.match(fallback, /اليوم · TODAY/);
-  assert.match(fallback, /linear-gradient\(150deg,#4f46e5/);
-  assert.match(fallback, /lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية</);
+  for (const opts of [{}, { today: true }, { reminder: true }]) {
+    const fallback = cardHtml(ev, FEED_W, FEED_H, opts);
+    assert.doesNotMatch(fallback, /has-photo/);
+    assert.doesNotMatch(fallback, /class="frame"/);
+    assert.doesNotMatch(fallback, /class="pill"/);
+    assert.doesNotMatch(fallback, /-bg\.jpg/);
+    assert.doesNotMatch(fallback, /تذكير/);
+    assert.doesNotMatch(fallback, /REMINDER/);
+    assert.doesNotMatch(fallback, /اليوم · TODAY/);
+    assert.match(fallback, /linear-gradient\(150deg,#4f46e5/);
+    assert.match(fallback, /lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية</);
+  }
 });
 
 test('an AI background is preferred and drops the Wikimedia credit', async () => {
