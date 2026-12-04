@@ -180,7 +180,7 @@ test('evening غداً keys and morning تذكير keys do not collide, and lega
   assert.equal(morningAgain.action, 'already');
 });
 
-test('evening caption uses 2 Dec 2026, not غداً, and morning caption starts with تذكير', () => {
+test('morning and evening captions both use 2 Dec 2026 and neither says تذكير or غداً', () => {
   const occasion = {
     ...TOP3[0],
     start: '2026-12-02',
@@ -190,16 +190,12 @@ test('evening caption uses 2 Dec 2026, not غداً, and morning caption starts 
   };
   const evening = captionsTomorrow(occasion);
   const morning = captionsReminder(occasion);
-  const relative = /غداً|غدا|Tomorrow|tomorrow/;
-  for (const text of [evening.x, evening.facebook, evening.instagram]) {
-    assert.match(text, /^الأربعاء، 2 ديسمبر 2026 /);
-    assert.equal(text.split('\n')[1], 'Wed, 2 Dec 2026');
-    assert.equal(relative.test(text), false, text);
-  }
-  for (const text of [morning.x, morning.facebook, morning.instagram]) {
-    assert.match(text, /^تذكير/);
-    assert.match(text, /\nReminder: /);
-    assert.equal(relative.test(text), false, text);
+  const relative = /غداً|غدا|Tomorrow|tomorrow|تذكير|Reminder/;
+  for (const key of ['x', 'facebook', 'instagram']) {
+    assert.equal(morning[key], evening[key]);
+    assert.match(morning[key], /^الأربعاء، 2 ديسمبر 2026 /);
+    assert.equal(morning[key].split('\n')[1], 'Wed, 2 Dec 2026');
+    assert.equal(relative.test(morning[key]), false, morning[key]);
   }
 });
 
