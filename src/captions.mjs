@@ -63,8 +63,10 @@ function nameTags(ev) {
   };
 }
 
+const BRAND = '#اجندة_العالم #WorldDays';
+
 // Traffic source tags, so the site's analytics show which platform each visitor came from
-const withUtm = (url, source, campaign = 'today_reminder') =>
+const withUtm = (url, source, campaign = 'tomorrow_reminder') =>
   `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=${campaign}`;
 
 // Tweet length as X counts it: every URL = 23, emoji = 2, other characters = 1
@@ -77,63 +79,71 @@ const xLen = s => {
   return n;
 };
 
-// Same-day evening reminder (20:30). No relative time words (غداً / tomorrow / اليوم / today),
-// so the caption stays correct in every time zone. X keeps the event-page link; morning stays link-free.
-export function captionsReminder(ev) {
-  const d = dateLabels(ev);
+// Brand hashtags live on the opening line only (no hamza in #اجندة_العالم).
+function openingLine(lead, name) {
+  return `${lead}: ${name} ${BRAND}`;
+}
+
+// Category and name tags for the footer. The brand pair is not repeated here.
+function footerTags(ev) {
   const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
   const nt = nameTags(ev);
-  const brand = '#اجندة_العالم #WorldDays';
-  const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
-  const urlX = withUtm(ev.url, 'x', 'today_reminder');
-  const urlFb = withUtm(ev.url, 'facebook', 'today_reminder');
-  const urlYt = withUtm(ev.url, 'youtube', 'today_reminder');
+  return {
+    x: [nt.ar, tagAr].filter(Boolean),
+    long: [nt.ar, tagAr, tagEn, nt.en].filter(Boolean).join(' '),
+  };
+}
 
-  const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  let x = fitX(`⏰ تذكير: ${ev.ar}\nReminder: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags,
+// Evening advance announcement (20:30 Asia/Riyadh) for the next day's occasions.
+// Arabic and English are on separate lines. X keeps the event-page link.
+export function captionsTomorrow(ev) {
+  const d = dateLabels(ev);
+  const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
+  const tags = footerTags(ev);
+  const urlX = withUtm(ev.url, 'x', 'tomorrow_reminder');
+  const urlFb = withUtm(ev.url, 'facebook', 'tomorrow_reminder');
+  const urlYt = withUtm(ev.url, 'youtube', 'tomorrow_reminder');
+
+  let x = fitX(`${openingLine('غداً', ev.ar)}\nTomorrow: ${ev.en}${loc}`, [questionFor(ev.cat)], tags.x,
     `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
   const xCredit = photoCreditLine(ev.photoCredit);
   if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
-  const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
   const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
   const creditSuffix = credit ? `\n\n${credit}` : '';
-  const long = url => `⏰ تذكير: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
-    `⏰ Reminder: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}` + creditSuffix;
+  const long = url => `${openingLine('غداً', ev.ar)}\n🗓️ ${d.ar}${loc}\n\n` +
+    `Tomorrow: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
+    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags.long}` + creditSuffix;
 
-  // Instagram: links are not clickable in captions → point to the bio link
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);
 
-  const tiktok = `⏰ تذكير: ${ev.ar} | Reminder: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags} #fyp` + creditSuffix;
+  const tiktok = `${openingLine('غداً', ev.ar)}\nTomorrow: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags.long} #fyp` + creditSuffix;
 
-  let ytTitle = `تذكير: ${ev.ar} | ${ev.en}`;
-  if ([...ytTitle].length > 95) ytTitle = `تذكير: ${ev.ar}`.slice(0, 95);
+  let ytTitle = `غداً: ${ev.ar} | ${ev.en}`;
+  if ([...ytTitle].length > 95) ytTitle = `غداً: ${ev.ar}`.slice(0, 95);
   const youtube = `${long(urlYt)}\n\n#Shorts`;
 
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
 }
 
-// Morning posts on the day itself (X, Facebook, Instagram; 07:30). X stays link-free for reach.
-export function captionsToday(ev) {
+// Morning reminder (08:00 Asia/Riyadh) of the occasions announced the previous evening.
+// X stays link-free for reach. No «غداً» / Tomorrow and no «اليوم» / Today.
+export function captionsReminder(ev) {
   const d = dateLabels(ev);
-  const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
-  const nt = nameTags(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
-  const brand = '#اجندة_العالم #WorldDays';
-  const xTags = [nt.ar, '#اجندة_العالم', '#WorldDays', tagAr].filter(Boolean);
-  let x = fitX(`📅 اليوم: ${ev.ar}\nToday: ${ev.en}${loc}`, [questionFor(ev.cat)], xTags, BIO);
+  const tags = footerTags(ev);
+  const urlFb = withUtm(ev.url, 'facebook', 'morning_reminder');
+
+  let x = fitX(`${openingLine('تذكير', ev.ar)}\nReminder: ${ev.en}${loc}`, [questionFor(ev.cat)], tags.x, BIO);
   const xCredit = photoCreditLine(ev.photoCredit);
   if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
-  const urlFb = withUtm(ev.url, 'facebook', 'today_post');
-  const tags = [nt.ar, brand, tagAr, tagEn, nt.en].filter(Boolean).join(' ');
   const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
   const creditSuffix = credit ? `\n\n${credit}` : '';
-  const long = url => `📅 اليوم: ${ev.ar}\n🗓️ ${d.ar}${loc}\n\n` +
-    `📅 Today: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags}` + creditSuffix;
+  const long = url => `${openingLine('تذكير', ev.ar)}\n🗓️ ${d.ar}${loc}\n\n` +
+    `Reminder: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
+    `تعرّف على المناسبة ومصدرها الرسمي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags.long}` + creditSuffix;
 
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);

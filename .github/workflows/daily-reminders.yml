@@ -2,18 +2,21 @@ name: World Days – daily reminders
 
 on:
   schedule:
-    - cron: "0 15 * * *"   # 18:00 Riyadh daily → same-day reminders, scheduled for 20:30 Riyadh (X with link, Facebook, Instagram)
-    - cron: "0 2 * * *"    # 05:00 Riyadh daily → "today" posts on X, Facebook and Instagram, scheduled for 07:30
+    # Cron time is when the job starts, not when Buffer publishes.
+    # 15:00 UTC = 18:00 Asia/Riyadh: build tomorrow's cards and schedule the غداً posts for 20:30 (2.5h lead for images + the GitHub raw URL).
+    - cron: "0 15 * * *"
+    # 02:00 UTC = 05:00 Asia/Riyadh: build today's cards and schedule the تذكير posts for 08:00 (3h lead). Not 07:30.
+    - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
       date:
-        description: "Event date to post about (YYYY-MM-DD). Leave empty for today."
+        description: "Occasion date (YYYY-MM-DD). Empty: tomorrow for the evening wave, today for the morning reminder."
         required: false
       mode:
-        description: "today = morning posts at 07:30 · reminder = same-day evening reminders at 20:30"
+        description: "tomorrow = 20:30 غداً announcement of the next day's occasions · reminder = 08:00 تذكير of today's occasions"
         type: choice
-        options: [reminder, today]
-        default: reminder
+        options: [tomorrow, reminder]
+        default: tomorrow
       dry_run:
         description: "Dry run (build only, no posting)"
         type: boolean
@@ -30,7 +33,7 @@ jobs:
   remind:
     runs-on: ubuntu-latest
     env:
-      WD_MODE: ${{ github.event.schedule == '0 2 * * *' && 'today' || inputs.mode || 'reminder' }}
+      WD_MODE: ${{ github.event.schedule == '0 2 * * *' && 'reminder' || github.event.schedule == '0 15 * * *' && 'tomorrow' || inputs.mode || 'tomorrow' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
