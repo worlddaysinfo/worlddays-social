@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   prominence, sortByProminence, planSchedule, localTimeOn, formatInZone,
-  FB_MAX_PER_RUN, FB_STAGGER_MIN,
+  FB_MAX_PER_RUN, FB_STAGGER_MIN, eventDateForMode, postClock,
 } from '../src/schedule.mjs';
+import { captionsReminder, captionsTomorrow } from '../src/captions.mjs';
 
 const MAX_PER_WAVE = 3;
 
@@ -37,11 +38,22 @@ test('prominence ranks UAE National Day first', () => {
   ]);
 });
 
-test('localTimeOn yields 20:30 and 07:30 Asia/Riyadh', () => {
+test('localTimeOn yields 20:30 and 08:00 Asia/Riyadh', () => {
   const ev = localTimeOn('2026-12-02', 20, 30, 'Asia/Riyadh');
-  const mo = localTimeOn('2026-12-02', 7, 30, 'Asia/Riyadh');
+  const mo = localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh');
   assert.equal(iso(ev), '2026-12-02T17:30:00.000Z');
-  assert.equal(iso(mo), '2026-12-02T04:30:00.000Z');
+  assert.equal(iso(mo), '2026-12-02T05:00:00.000Z');
+  assert.deepEqual(postClock('tomorrow'), { hour: 20, minute: 30 });
+  assert.deepEqual(postClock('reminder'), { hour: 8, minute: 0 });
+});
+
+test('evening wave selects tomorrow’s occasions and morning reminder selects that same day', () => {
+  const today = new Date('2026-12-04T00:00:00Z');
+  const tomorrow = eventDateForMode(today, 'tomorrow');
+  const morning = eventDateForMode(new Date('2026-12-05T00:00:00Z'), 'reminder');
+  assert.equal(iso(tomorrow).slice(0, 10), '2026-12-05');
+  assert.equal(iso(morning).slice(0, 10), '2026-12-05');
+  assert.notEqual(iso(eventDateForMode(today, 'reminder')).slice(0, 10), '2026-12-05');
 });
 
 function scheduled(rows, service) {
@@ -55,8 +67,49 @@ function skipped(rows, service) {
 
 const TOP3 = sortByProminence(DEC2).slice(0, MAX_PER_WAVE);
 
-test('2 Dec same-day evening reminders: UAE first at 8:30 PM; X/IG top 3; Facebook only top 2, 60 minutes apart', () => {
-  const first = localTimeOn('2026-12-02', 20, 30, 'Asia/Riyadh');
+test('2 Dec evening غداً announcement: previous evening 8:30 PM; X/IG top 3; Facebook only top 2, 60 minutes apart', () => {
+  const first = localTimeOn('2026-12-01', 20, 30, 'Asia/Riyadh');
+  const rows = planSchedule({
+    events: TOP3, channels: CHANNELS, first, gapMin: 20,
+    fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,
+    date: '2026-12-02', mode: 'tomorrow',
+  });
+
+  const x = scheduled(rows, 'twitter');
+  const ig = scheduled(rows, 'instagram');
+  const fb = scheduled(rows, 'facebook');
+
+  assert.deepEqual(x.map(p => p.slug), [
+    'uae-national-day',
+    'world-futures-day',
+    'international-day-for-the-abolition-of-slavery',
+  ]);
+  assert.deepEqual(ig.map(p => p.slug), x.map(p => p.slug));
+  assert.deepEqual(x.map(p => p.utc), [
+    '2026-12-01T17:30:00.000Z', // 8:30 PM the evening before
+    '2026-12-01T17:50:00.000Z', // 8:50 PM
+    '2026-12-01T18:10:00.000Z', // 9:10 PM
+  ]);
+  assert.deepEqual(x.map(p => p.key), [
+    '2026-12-02|uae-national-day|tw',
+    '2026-12-02|world-futures-day|tw',
+    '2026-12-02|international-day-for-the-abolition-of-slavery|tw',
+  ]);
+
+  assert.deepEqual(fb.map(p => p.slug), ['uae-national-day', 'world-futures-day']);
+  assert.deepEqual(fb.map(p => p.utc), [
+    '2026-12-01T17:30:00.000Z', // 8:30 PM
+    '2026-12-01T18:30:00.000Z', // 9:30 PM, 60 minutes later
+  ]);
+  assert.deepEqual(skipped(rows, 'facebook'), [
+    'international-day-for-the-abolition-of-slavery',
+  ]);
+  assert.deepEqual(skipped(rows, 'twitter'), []);
+  assert.deepEqual(skipped(rows, 'instagram'), []);
+});
+
+test('2 Dec morning reminder is 08:00, not 07:30; same ranking and cap; Facebook still 2 posts, 60 minutes apart', () => {
+  const first = localTimeOn('2026-12-02', postClock('reminder').hour, postClock('reminder').minute, 'Asia/Riyadh');
   const rows = planSchedule({
     events: TOP3, channels: CHANNELS, first, gapMin: 20,
     fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,
@@ -74,74 +127,80 @@ test('2 Dec same-day evening reminders: UAE first at 8:30 PM; X/IG top 3; Facebo
   ]);
   assert.deepEqual(ig.map(p => p.slug), x.map(p => p.slug));
   assert.deepEqual(x.map(p => p.utc), [
-    '2026-12-02T17:30:00.000Z', // 8:30 PM
-    '2026-12-02T17:50:00.000Z', // 8:50 PM
-    '2026-12-02T18:10:00.000Z', // 9:10 PM
+    '2026-12-02T05:00:00.000Z', // 8:00 AM
+    '2026-12-02T05:20:00.000Z', // 8:20 AM
+    '2026-12-02T05:40:00.000Z', // 8:40 AM
   ]);
   assert.ok(x.every(p => p.key.startsWith('2026-12-02|reminder|')));
 
   assert.deepEqual(fb.map(p => p.slug), ['uae-national-day', 'world-futures-day']);
   assert.deepEqual(fb.map(p => p.utc), [
-    '2026-12-02T17:30:00.000Z', // 8:30 PM
-    '2026-12-02T18:30:00.000Z', // 9:30 PM, 60 minutes later
-  ]);
-  assert.deepEqual(skipped(rows, 'facebook'), [
-    'international-day-for-the-abolition-of-slavery',
-  ]);
-  assert.deepEqual(skipped(rows, 'twitter'), []);
-  assert.deepEqual(skipped(rows, 'instagram'), []);
-});
-
-test('2 Dec morning today posts: same ranking and cap; Facebook still 2 posts, 60 minutes apart', () => {
-  const first = localTimeOn('2026-12-02', 7, 30, 'Asia/Riyadh');
-  const rows = planSchedule({
-    events: TOP3, channels: CHANNELS, first, gapMin: 20,
-    fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,
-    date: '2026-12-02', mode: 'today',
-  });
-
-  const x = scheduled(rows, 'twitter');
-  const ig = scheduled(rows, 'instagram');
-  const fb = scheduled(rows, 'facebook');
-
-  assert.deepEqual(x.map(p => p.slug), [
-    'uae-national-day',
-    'world-futures-day',
-    'international-day-for-the-abolition-of-slavery',
-  ]);
-  assert.deepEqual(ig.map(p => p.slug), x.map(p => p.slug));
-  assert.deepEqual(x.map(p => p.utc), [
-    '2026-12-02T04:30:00.000Z', // 7:30 AM
-    '2026-12-02T04:50:00.000Z', // 7:50 AM
-    '2026-12-02T05:10:00.000Z', // 8:10 AM
-  ]);
-  assert.ok(x.every(p => p.key.startsWith('2026-12-02|today|')));
-
-  assert.deepEqual(fb.map(p => p.slug), ['uae-national-day', 'world-futures-day']);
-  assert.deepEqual(fb.map(p => p.utc), [
-    '2026-12-02T04:30:00.000Z', // 7:30 AM
-    '2026-12-02T05:30:00.000Z', // 8:30 AM
+    '2026-12-02T05:00:00.000Z', // 8:00 AM
+    '2026-12-02T06:00:00.000Z', // 9:00 AM, 60 minutes later
   ]);
   assert.deepEqual(skipped(rows, 'facebook'), [
     'international-day-for-the-abolition-of-slavery',
   ]);
 });
 
-test('morning today keys and evening reminder keys do not collide', () => {
+test('evening غداً keys and morning تذكير keys do not collide, and legacy logs do not skip the other wave', () => {
   const ev = TOP3[0];
-  const morning = planSchedule({
-    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 7, 30, 'Asia/Riyadh'),
-    gapMin: 20, date: '2026-12-02', mode: 'today',
-  });
   const evening = planSchedule({
-    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 20, 30, 'Asia/Riyadh'),
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-01', 20, 30, 'Asia/Riyadh'),
+    gapMin: 20, date: '2026-12-02', mode: 'tomorrow',
+  });
+  const morning = planSchedule({
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh'),
     gapMin: 20, date: '2026-12-02', mode: 'reminder',
   });
-  const mk = morning.find(r => r.channel.service === 'twitter').key;
   const ek = evening.find(r => r.channel.service === 'twitter').key;
-  assert.equal(mk, '2026-12-02|today|uae-national-day|tw');
-  assert.equal(ek, '2026-12-02|reminder|uae-national-day|tw');
+  const mk = morning.find(r => r.channel.service === 'twitter').key;
+  assert.equal(ek, '2026-12-02|uae-national-day|tw');
+  assert.equal(mk, '2026-12-02|reminder|uae-national-day|tw');
   assert.notEqual(mk, ek);
+
+  const announced = { [ek]: { id: 'evening-post' } };
+  const todayLog = { '2026-12-02|today|uae-national-day|tw': { id: 'old-today' } };
+  const morningAfterAnnounce = planSchedule({
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh'),
+    gapMin: 20, date: '2026-12-02', mode: 'reminder', log: { ...announced, ...todayLog },
+  }).find(r => r.channel.service === 'twitter');
+  assert.equal(morningAfterAnnounce.action, 'schedule');
+
+  const eveningAgain = planSchedule({
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-01', 20, 30, 'Asia/Riyadh'),
+    gapMin: 20, date: '2026-12-02', mode: 'tomorrow', log: announced,
+  }).find(r => r.channel.service === 'twitter');
+  assert.equal(eveningAgain.action, 'already');
+
+  const morningAgain = planSchedule({
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh'),
+    gapMin: 20, date: '2026-12-02', mode: 'reminder', log: { [mk]: { id: 'morning-post' } },
+  }).find(r => r.channel.service === 'twitter');
+  assert.equal(morningAgain.action, 'already');
+});
+
+test('evening caption uses 2 Dec 2026, not غداً, and morning caption starts with تذكير', () => {
+  const occasion = {
+    ...TOP3[0],
+    start: '2026-12-02',
+    end: '2026-12-02',
+    days: 1,
+    url: 'https://worlddays.info/?e=uae-national-day',
+  };
+  const evening = captionsTomorrow(occasion);
+  const morning = captionsReminder(occasion);
+  const relative = /غداً|غدا|Tomorrow|tomorrow/;
+  for (const text of [evening.x, evening.facebook, evening.instagram]) {
+    assert.match(text, /^الأربعاء، 2 ديسمبر 2026 /);
+    assert.equal(text.split('\n')[1], 'Wed, 2 Dec 2026');
+    assert.equal(relative.test(text), false, text);
+  }
+  for (const text of [morning.x, morning.facebook, morning.instagram]) {
+    assert.match(text, /^تذكير/);
+    assert.match(text, /\nReminder: /);
+    assert.equal(relative.test(text), false, text);
+  }
 });
 
 test('Facebook cap and spacing are config constants (defaults 2 and 60)', () => {

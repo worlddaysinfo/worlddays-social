@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { altTextFor, captionsReminder, captionsToday, photoCreditLine } from '../src/captions.mjs';
+import { altTextFor, captionsReminder, captionsTomorrow, photoCreditLine } from '../src/captions.mjs';
+import { dateLabels } from '../src/render.mjs';
 
 const ev = {
   ar: 'اليوم العالمي لمحو الأمية الحاسوبية',
@@ -14,31 +15,61 @@ const ev = {
   url: 'https://worlddays.info/?e=world-computer-literacy-day',
 };
 
-const TIME_WORDS = /غداً|غدا|Tomorrow|tomorrow|\btoday is\b/i;
+const BRAND = '#اجندة_العالم #WorldDays';
+const HAMZA_BRAND = /#أجندة_العالم/;
+const RELATIVE_TIME = /غداً|غدا|Tomorrow|tomorrow/;
 
-test('reminder captions have no relative time words and use تذكير / Reminder', () => {
-  const c = captionsReminder(ev);
-  for (const [k, text] of Object.entries(c)) {
-    assert.equal(TIME_WORDS.test(text), false, `${k} still has a relative time word:\n${text}`);
+function openingAndRest(text) {
+  const [first, ...rest] = String(text).split('\n');
+  return { first, rest: rest.join('\n') };
+}
+
+function assertBrandOnOpeningLine(text, lead) {
+  const { first, rest } = openingAndRest(text);
+  assert.match(first, new RegExp('^' + lead));
+  assert.ok(first.includes(BRAND), `opening line is missing the brand hashtags:\n${first}`);
+  assert.equal(HAMZA_BRAND.test(text), false);
+  assert.equal(rest.includes('#اجندة_العالم') || rest.includes('#WorldDays'), false, `brand hashtag repeated after the opening line:\n${text}`);
+}
+
+test('evening announcement uses the calendar date, not غداً or Tomorrow', () => {
+  const d = dateLabels(ev);
+  assert.equal(d.ar, 'الأربعاء، 2 ديسمبر 2026');
+  assert.equal(d.en, 'Wed, 2 Dec 2026');
+  const dec5 = dateLabels({ start: '2026-12-05', end: '2026-12-05', days: 1 });
+  assert.equal(dec5.ar, 'السبت، 5 ديسمبر 2026');
+  assert.equal(dec5.en, 'Sat, 5 Dec 2026');
+  const c = captionsTomorrow(ev);
+  for (const key of ['x', 'facebook', 'instagram', 'tiktok', 'youtube', 'ytTitle']) {
+    assert.equal(RELATIVE_TIME.test(c[key]), false, `${key} still has a relative time word:\n${c[key]}`);
   }
-  assert.match(c.x, /^⏰ تذكير: /);
-  assert.match(c.x, /Reminder: /);
-  assert.doesNotMatch(c.x, /\bToday:/);
-  assert.doesNotMatch(c.x, /اليوم:/);
-  assert.match(c.facebook, /utm_campaign=today_reminder/);
-  assert.match(c.x, /utm_campaign=today_reminder/);
-  assert.match(c.facebook, /⏰ تذكير: /);
-  assert.match(c.facebook, /⏰ Reminder: /);
+  for (const key of ['x', 'facebook', 'instagram']) {
+    const lines = c[key].split('\n');
+    assert.equal(lines[0], `${d.ar} ${BRAND}`);
+    assert.equal(lines[1], d.en);
+    assert.ok(lines.includes(ev.ar), `${key} is missing the Arabic name`);
+    assert.ok(lines.includes(ev.en) || lines.some(l => l.startsWith(ev.en)), `${key} is missing the English name`);
+    assertBrandOnOpeningLine(c[key], d.ar);
+    assert.doesNotMatch(c[key], /^تذكير/);
+    assert.doesNotMatch(c[key], /📅 اليوم|Today:/);
+  }
+  assert.match(c.facebook, /utm_campaign=evening_announcement/);
+  assert.match(c.x, /utm_campaign=evening_announcement/);
   assert.match(c.instagram, /الرابط في البايو/);
 });
 
-test('morning today captions still say اليوم / Today and stay link-free on X', () => {
-  const c = captionsToday(ev);
-  assert.match(c.x, /📅 اليوم: /);
-  assert.match(c.x, /Today: /);
-  assert.doesNotMatch(c.x, /غداً|Tomorrow/i);
+test('morning reminder captions start with تذكير and Reminder at the 08:00 wave, and X stays link-free', () => {
+  const c = captionsReminder(ev);
+  for (const key of ['x', 'facebook', 'instagram']) {
+    assertBrandOnOpeningLine(c[key], 'تذكير');
+    assert.match(c[key], /\nReminder: /);
+    assert.equal(RELATIVE_TIME.test(c[key]), false, `${key} still has a relative time word:\n${c[key]}`);
+    assert.doesNotMatch(c[key], /📅 اليوم|Today:/);
+  }
+  assert.match(c.x, /Reminder: World Computer Literacy Day/);
   assert.doesNotMatch(c.x, /worlddays\.info\/\?e=/);
-  assert.match(c.facebook, /utm_campaign=today_post/);
+  assert.match(c.facebook, /utm_campaign=morning_reminder/);
+  assert.match(c.instagram, /الرابط في البايو/);
 });
 
 const bySa = {
@@ -50,9 +81,9 @@ const bySa = {
 
 test('CC BY-SA photo credit names the author and license', () => {
   const credited = { ...ev, photoCredit: bySa };
-  const reminder = captionsReminder(credited);
-  const morning = captionsToday(credited);
-  for (const c of [reminder, morning]) {
+  const evening = captionsTomorrow(credited);
+  const morning = captionsReminder(credited);
+  for (const c of [evening, morning]) {
     assert.match(c.facebook, /Michael Surran/);
     assert.match(c.facebook, /CC BY-SA 2\.0/);
     assert.match(c.facebook, /commons\.wikimedia\.org\/wiki\/File:/);
@@ -61,13 +92,18 @@ test('CC BY-SA photo credit names the author and license', () => {
     assert.doesNotMatch(c.x, /commons\.wikimedia\.org/);
   }
   assert.doesNotMatch(morning.x, /worlddays\.info\/\?e=/);
-  assert.match(reminder.x, /utm_campaign=today_reminder/);
+  assert.match(evening.x, /utm_campaign=evening_announcement/);
+  assert.match(evening.x, /^الأربعاء، 2 ديسمبر 2026 /);
+  assert.equal(evening.x.split('\n')[1], 'Wed, 2 Dec 2026');
+  assert.equal(RELATIVE_TIME.test(evening.x + evening.facebook + evening.instagram), false);
+  assert.match(morning.x, /^تذكير/);
   const alt = altTextFor(credited);
   assert.match(alt, /Michael Surran/);
   assert.match(alt, /CC BY-SA 2\.0/);
   assert.match(alt, /اليوم العالمي لمحو الأمية الحاسوبية/);
-  for (const text of Object.values(reminder)) {
-    assert.equal(TIME_WORDS.test(text), false);
+  for (const text of [morning.x, morning.facebook, morning.instagram]) {
+    assert.equal(RELATIVE_TIME.test(text), false);
+    assertBrandOnOpeningLine(text, 'تذكير');
   }
 });
 

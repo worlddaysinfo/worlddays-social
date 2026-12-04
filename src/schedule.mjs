@@ -4,7 +4,7 @@
 export const FB_MAX_PER_RUN = Number(process.env.WD_FB_MAX_PER_RUN || 2);
 export const FB_STAGGER_MIN = Number(process.env.WD_FB_STAGGER_MIN || 60);
 
-// Places people search most first (same ranking for morning "today" posts and evening reminders)
+// Places people search most first (same ranking for the evening غداً announcement and the morning تذكير)
 export const ARAB = ['السعودية', 'الإمارات', 'الكويت', 'قطر', 'البحرين', 'عُمان', 'عمان', 'اليمن', 'العراق', 'سوريا', 'سورية', 'لبنان',
   'الأردن', 'فلسطين', 'مصر', 'السودان', 'ليبيا', 'تونس', 'الجزائر', 'المغرب', 'موريتانيا', 'الصومال', 'جيبوتي', 'جزر القمر',
   'الجزيرة العربية', 'العالم العربي', 'الخليج', 'الرياض', 'جدة', 'دبي', 'أبوظبي', 'الدوحة', 'القاهرة'];
@@ -32,14 +32,38 @@ export function isFacebook(ch) {
 }
 
 function logKey(date, mode, slug, channelId) {
-  // Always include a mode prefix so reminder keys never collide with old
-  // "tomorrow" keys (`date|slug|channelId`) or with morning `today` keys.
+  // Evening غداً announcements keep the historical unprefixed key
+  // (`date|slug|channelId`, through 2 Dec 2026). A date already announced
+  // is not announced again. Morning تذكير uses `date|reminder|slug|channelId`,
+  // which does not match the evening key or the legacy `date|today|...` posts,
+  // so neither the advance announcement nor an old «اليوم» post blocks the
+  // reminder. Same-day evening تذكير rows from 2–3 Dec 2026 already use the
+  // reminder key and are treated as sent.
+  if (mode === 'tomorrow') return `${date}|${slug}|${channelId}`;
   const kp = mode === 'today' ? 'today' : 'reminder';
   return `${date}|${kp}|${slug}|${channelId}`;
 }
 
 /**
- * Build the per-channel post plan for one run (morning today posts or same-day evening reminders).
+ * Occasion date a wave covers. `todayUtcMidnight` is UTC midnight of the
+ * local calendar day the workflow is running.
+ * - tomorrow: the next local day (evening غداً announcement, published 20:30).
+ * - reminder: that same local day (morning تذكير at 08:00 of what was announced
+ *   the previous evening).
+ */
+export function eventDateForMode(todayUtcMidnight, mode) {
+  const base = todayUtcMidnight instanceof Date ? todayUtcMidnight : new Date(todayUtcMidnight);
+  if (mode === 'tomorrow') return new Date(base.getTime() + 86400000);
+  return new Date(base.getTime());
+}
+
+/** Publish clock in Asia/Riyadh. Morning reminder is 08:00, evening announcement is 20:30. */
+export function postClock(mode) {
+  return mode === 'reminder' ? { hour: 8, minute: 0 } : { hour: 20, minute: 30 };
+}
+
+/**
+ * Build the per-channel post plan for one run (evening غداً announcement or morning تذكير).
  * X and Instagram keep the regular stagger. Facebook only gets the top
  * FB_MAX_PER_RUN occasions, at least FB_STAGGER_MIN minutes apart.
  * Does not mutate `room`.
