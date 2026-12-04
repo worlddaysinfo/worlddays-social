@@ -418,5 +418,29 @@
   "2026-12-03|reminder|red-sea-international-film-festival|6b0ada4c8541f09ecbd34724": {
     "id": "6b119f9db9ee8a2976d45ff8",
     "dueAt": "2026-12-03T17:50:00.000Z"
+  },
+  "2026-12-04|today|international-day-against-unilateral-coercive-measures|6b0ada878541f09ecbd34919": {
+    "id": "6b12361d2171fcbd6b085863",
+    "dueAt": "2026-12-04T04:30:00.000Z"
+  },
+  "2026-12-04|today|international-day-of-banks|6b0ada878541f09ecbd34919": {
+    "id": "6b12361dbc85def9b1a4b865",
+    "dueAt": "2026-12-04T04:50:00.000Z"
+  },
+  "2026-12-04|today|international-day-against-unilateral-coercive-measures|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b12361d5d26d3b54cfed106",
+    "dueAt": "2026-12-04T04:30:00.000Z"
+  },
+  "2026-12-04|today|international-day-of-banks|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b12361e5d26d3b54cfed12d",
+    "dueAt": "2026-12-04T05:30:00.000Z"
+  },
+  "2026-12-04|today|international-day-against-unilateral-coercive-measures|6b0ada4c8541f09ecbd34724": {
+    "id": "6b12361ea1170022f5b92b8a",
+    "dueAt": "2026-12-04T04:30:00.000Z"
+  },
+  "2026-12-04|today|international-day-of-banks|6b0ada4c8541f09ecbd34724": {
+    "id": "6b12361e87adb08dd0bf19be",
+    "dueAt": "2026-12-04T04:50:00.000Z"
   }
 }
