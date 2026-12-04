@@ -66,7 +66,7 @@ function nameTags(ev) {
 const BRAND = '#اجندة_العالم #WorldDays';
 
 // Traffic source tags, so the site's analytics show which platform each visitor came from
-const withUtm = (url, source, campaign = 'tomorrow_reminder') =>
+const withUtm = (url, source, campaign = 'evening_announcement') =>
   `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=${campaign}`;
 
 // Tweet length as X counts it: every URL = 23, emoji = 2, other characters = 1
@@ -94,34 +94,38 @@ function footerTags(ev) {
   };
 }
 
-// Evening advance announcement (20:30 Asia/Riyadh) for the next day's occasions.
-// Arabic and English are on separate lines. X keeps the event-page link.
+// Evening announcement (20:30 Asia/Riyadh) for the next day's occasions.
+// The caption names the occasion's calendar date (dateLabels). It does not say
+// غداً or Tomorrow, so the text stays right in every time zone and if read later.
+// Arabic date + brand hashtags on the opening line; English date on its own line;
+// Arabic and English names on separate lines. X keeps the event-page link.
 export function captionsTomorrow(ev) {
   const d = dateLabels(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
+  const locEn = ev.locEn ? `\n📍 ${ev.locEn}` : '';
   const tags = footerTags(ev);
-  const urlX = withUtm(ev.url, 'x', 'tomorrow_reminder');
-  const urlFb = withUtm(ev.url, 'facebook', 'tomorrow_reminder');
-  const urlYt = withUtm(ev.url, 'youtube', 'tomorrow_reminder');
+  const urlX = withUtm(ev.url, 'x', 'evening_announcement');
+  const urlFb = withUtm(ev.url, 'facebook', 'evening_announcement');
+  const urlYt = withUtm(ev.url, 'youtube', 'evening_announcement');
+  const head = `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}\n${ev.en}`;
 
-  let x = fitX(`${openingLine('غداً', ev.ar)}\nTomorrow: ${ev.en}${loc}`, [questionFor(ev.cat)], tags.x,
+  let x = fitX(`${head}${loc}`, [questionFor(ev.cat)], tags.x,
     `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
   const xCredit = photoCreditLine(ev.photoCredit);
   if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
 
   const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
   const creditSuffix = credit ? `\n\n${credit}` : '';
-  const long = url => `${openingLine('غداً', ev.ar)}\n🗓️ ${d.ar}${loc}\n\n` +
-    `Tomorrow: ${ev.en}\n🗓️ ${d.en}${ev.locEn ? `\n📍 ${ev.locEn}` : ''}\n\n` +
+  const long = url => `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}${loc}\n\n${ev.en}${locEn}\n\n` +
     `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags.long}` + creditSuffix;
 
   const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
   const facebook = long(urlFb);
 
-  const tiktok = `${openingLine('غداً', ev.ar)}\nTomorrow: ${ev.en}\n🗓️ ${d.ar}\n🔗 worlddays.info\n${tags.long} #fyp` + creditSuffix;
+  const tiktok = `${head}\n🔗 worlddays.info\n${tags.long} #fyp` + creditSuffix;
 
-  let ytTitle = `غداً: ${ev.ar} | ${ev.en}`;
-  if ([...ytTitle].length > 95) ytTitle = `غداً: ${ev.ar}`.slice(0, 95);
+  let ytTitle = `${ev.ar} | ${ev.en}`;
+  if ([...ytTitle].length > 95) ytTitle = [...ev.ar].slice(0, 95).join('');
   const youtube = `${long(urlYt)}\n\n#Shorts`;
 
   return { x, facebook, instagram, tiktok, youtube, ytTitle };

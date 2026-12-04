@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// World Days — evening غداً announcement for tomorrow's occasions, then a morning تذكير.
+// World Days — evening announcement for the next day's occasions, then a morning تذكير.
 //   node run.mjs build     → render cards for the wave's occasion date (tomorrow, or today when WD_MODE=reminder)
 //   node run.mjs publish   → schedule each event on every connected Buffer channel (needs public MEDIA_BASE_URL)
 //   node run.mjs channels  → list Buffer channels (to verify the connection)
@@ -18,7 +18,7 @@ import { prominence, sortByProminence, planSchedule, FB_MAX_PER_RUN, FB_STAGGER_
 
 const TZ = process.env.WD_TIMEZONE || 'Asia/Riyadh';
 // WD_MODE=reminder → 08:00 تذكير for today's occasions (announced last night).
-// Otherwise (tomorrow) → 20:30 غداً announcement for tomorrow's occasions.
+// Otherwise (tomorrow) → 20:30 announcement for the next day's occasions. The caption uses the calendar date.
 const MODE = process.env.WD_MODE === 'reminder' ? 'reminder' : 'tomorrow';
 const CLOCK = postClock(MODE);
 function envNumber(name, fallback) {
@@ -249,7 +249,7 @@ function planForDate(date) {
     fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,
     date, mode: 'reminder',
   });
-  printPlan(`Evening غداً announcement for ${date}  (start ${formatInZone(evFirst, TZ)})`, evening);
+  printPlan(`Evening announcement for ${date}  (start ${formatInZone(evFirst, TZ)})`, evening);
   printPlan(`Morning تذكير for ${date}  (start ${formatInZone(moFirst, TZ)})`, morning);
 }
 
