@@ -486,5 +486,29 @@
   "2026-12-05|reminder|world-soil-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b137d5b553e4aa09ce0e8d7",
     "dueAt": "2026-12-05T05:40:00.000Z"
+  },
+  "2026-12-06|finland-independence-day|6b0ada878541f09ecbd34919": {
+    "id": "6b143108a0f36ef161ef12f7",
+    "dueAt": "2026-12-05T17:30:00.000Z"
+  },
+  "2026-12-06|spain-constitution-day|6b0ada878541f09ecbd34919": {
+    "id": "6b143109d6128a66acb9fd02",
+    "dueAt": "2026-12-05T17:50:00.000Z"
+  },
+  "2026-12-06|finland-independence-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b14310913cbf22499005738",
+    "dueAt": "2026-12-05T17:30:00.000Z"
+  },
+  "2026-12-06|spain-constitution-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b14310913cbf2249900575f",
+    "dueAt": "2026-12-05T18:30:00.000Z"
+  },
+  "2026-12-06|finland-independence-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1431092a341611cd6e6962",
+    "dueAt": "2026-12-05T17:30:00.000Z"
+  },
+  "2026-12-06|spain-constitution-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1431092a341611cd6e698a",
+    "dueAt": "2026-12-05T17:50:00.000Z"
   }
 }
