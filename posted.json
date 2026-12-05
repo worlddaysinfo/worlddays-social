@@ -474,5 +474,17 @@
   "2026-12-05|world-soil-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b12e36a955a075d98a827f4",
     "dueAt": "2026-12-04T18:10:00.000Z"
+  },
+  "2026-12-05|reminder|hanukkah|6b0ada4c8541f09ecbd34724": {
+    "id": "6b137d5beaa13026b632ab9d",
+    "dueAt": "2026-12-05T05:00:00.000Z"
+  },
+  "2026-12-05|reminder|international-volunteer-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b137d5beaa13026b632abdb",
+    "dueAt": "2026-12-05T05:20:00.000Z"
+  },
+  "2026-12-05|reminder|world-soil-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b137d5b553e4aa09ce0e8d7",
+    "dueAt": "2026-12-05T05:40:00.000Z"
   }
 }
