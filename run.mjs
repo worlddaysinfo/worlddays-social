@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// World Days — evening announcement for the next day's occasions, then the same caption at 08:00.
+// World Days — evening announcement for the next day's occasions, then the same caption at 09:00.
 //   node run.mjs build     → render cards for the wave's occasion date (tomorrow, or today when WD_MODE=reminder)
 //   node run.mjs publish   → schedule each event on every connected Buffer channel (needs public MEDIA_BASE_URL)
 //   node run.mjs channels  → list Buffer channels (to verify the connection)
 //   node run.mjs preview [YYYY-MM-DD] → like build, for any occasion date (no publishing)
-//   node run.mjs plan [YYYY-MM-DD] → print the 20:30 announcement and the 08:00 reminder (no Buffer, no posting)
+//   node run.mjs plan [YYYY-MM-DD] → print the 20:30 announcement and the 09:00 reminder (no Buffer, no posting)
 //
 // Publish time is not the GitHub cron time. The evening cron (18:00 Riyadh) schedules Buffer
-// for 20:30 that evening. The morning cron (05:00 Riyadh) schedules Buffer for 08:00.
+// for 20:30 that evening. The morning cron (05:00 Riyadh) schedules Buffer for 09:00.
 import fs from 'node:fs';
 import path from 'node:path';
 import { BUNDLE_URL, loadEngine, todayIn, eventsStartingOn } from './src/engine.mjs';
@@ -17,7 +17,7 @@ import { listChannels, createPost, countScheduledPosts } from './src/buffer.mjs'
 import { prominence, sortByProminence, planSchedule, FB_MAX_PER_RUN, FB_STAGGER_MIN, localTimeOn, formatInZone, eventDateForMode, postClock } from './src/schedule.mjs';
 
 const TZ = process.env.WD_TIMEZONE || 'Asia/Riyadh';
-// WD_MODE=reminder → 08:00 post for today's occasions (same caption as the evening announcement).
+// WD_MODE=reminder → 09:00 post for today's occasions (same wording as the evening announcement; utm_campaign=today).
 // Otherwise (tomorrow) → 20:30 announcement for the next day's occasions. The caption uses the calendar date.
 const MODE = process.env.WD_MODE === 'reminder' ? 'reminder' : 'tomorrow';
 const CLOCK = postClock(MODE);
@@ -27,7 +27,7 @@ function envNumber(name, fallback) {
   const n = Number(raw);
   return Number.isFinite(n) ? n : fallback;
 }
-const POST_HOUR = envNumber('WD_POST_HOUR', CLOCK.hour);       // 08:00 morning · 20:30 evening
+const POST_HOUR = envNumber('WD_POST_HOUR', CLOCK.hour);       // 09:00 morning · 20:30 evening
 const POST_MINUTE = envNumber('WD_POST_MINUTE', CLOCK.minute);  // minute 0 must stay 0 (do not use ||)
 const STAGGER_MIN = Number(process.env.WD_STAGGER_MIN || 20);  // minutes between events on the same channel
 const KEY = process.env.BUFFER_API_KEY;
@@ -235,10 +235,10 @@ function planForDate(date) {
   const manifest = loadManifest(date);
   const events = sortByProminence(manifest.items.map(i => i.ev)).slice(0, MAX_PER_WAVE);
   const channels = mockChannels();
-  // Same occasions: announced at 20:30 the evening before, reminded at 08:00 on the day.
+  // Same occasions: announced at 20:30 the evening before, posted at 09:00 on the day.
   const announceDay = ymd(new Date(Date.parse(date + 'T00:00:00Z') - 86400000));
   const evFirst = localTimeOn(announceDay, 20, 30, TZ);
-  const moFirst = localTimeOn(date, 8, 0, TZ);
+  const moFirst = localTimeOn(date, 9, 0, TZ);
   const evening = planSchedule({
     events, channels, first: evFirst, gapMin: STAGGER_MIN,
     fbMaxPerRun: FB_MAX_PER_RUN, fbStaggerMin: FB_STAGGER_MIN,

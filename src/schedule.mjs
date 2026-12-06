@@ -48,7 +48,7 @@ function logKey(date, mode, slug, channelId) {
  * Occasion date a wave covers. `todayUtcMidnight` is UTC midnight of the
  * local calendar day the workflow is running.
  * - tomorrow: the next local day (evening غداً announcement, published 20:30).
- * - reminder: that same local day (morning تذكير at 08:00 of what was announced
+ * - reminder: that same local day (morning post at 09:00 of what was announced
  *   the previous evening).
  */
 export function eventDateForMode(todayUtcMidnight, mode) {
@@ -57,9 +57,9 @@ export function eventDateForMode(todayUtcMidnight, mode) {
   return new Date(base.getTime());
 }
 
-/** Publish clock in Asia/Riyadh. Morning reminder is 08:00, evening announcement is 20:30. */
+/** Publish clock in Asia/Riyadh. Morning reminder is 09:00, evening announcement is 20:30. */
 export function postClock(mode) {
-  return mode === 'reminder' ? { hour: 8, minute: 0 } : { hour: 20, minute: 30 };
+  return mode === 'reminder' ? { hour: 9, minute: 0 } : { hour: 20, minute: 30 };
 }
 
 /**

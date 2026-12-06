@@ -68,7 +68,7 @@ const withUtm = (url, source, campaign = 'evening_announcement') =>
   `${url}${url.includes('?') ? '&' : '?'}utm_source=${source}&utm_medium=social&utm_campaign=${campaign}`;
 
 // Tweet length as X counts it: every URL = 23, emoji = 2, other characters = 1
-const xLen = s => {
+export const xLen = s => {
   let n = 0;
   for (const part of s.split(/(https?:\/\/\S+)/)) {
     if (/^https?:\/\//.test(part)) { n += 23; continue; }
@@ -87,19 +87,18 @@ function footerTags(ev) {
   };
 }
 
-// Evening announcement (20:30 Asia/Riyadh) for the next day's occasions.
-// The caption names the occasion's calendar date (dateLabels). It does not say
-// غداً or Tomorrow, so the text stays right in every time zone and if read later.
-// Arabic date + brand hashtags on the opening line; English date on its own line;
-// Arabic and English names on separate lines. X keeps the event-page link.
-export function captionsTomorrow(ev) {
+// Shared caption body. Evening and morning use the same visible wording
+// (calendar date, not غداً / Tomorrow / تذكير / Reminder). Only utm_campaign
+// differs, so site analytics can tell the waves apart. Instagram still points
+// to the bio instead of a clickable link.
+function captionsFor(ev, campaign) {
   const d = dateLabels(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const locEn = ev.locEn ? `\n📍 ${ev.locEn}` : '';
   const tags = footerTags(ev);
-  const urlX = withUtm(ev.url, 'x', 'evening_announcement');
-  const urlFb = withUtm(ev.url, 'facebook', 'evening_announcement');
-  const urlYt = withUtm(ev.url, 'youtube', 'evening_announcement');
+  const urlX = withUtm(ev.url, 'x', campaign);
+  const urlFb = withUtm(ev.url, 'facebook', campaign);
+  const urlYt = withUtm(ev.url, 'youtube', campaign);
   const head = `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}\n${ev.en}`;
 
   let x = fitX(`${head}${loc}`, [questionFor(ev.cat)], tags.x,
@@ -124,8 +123,18 @@ export function captionsTomorrow(ev) {
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
 }
 
-// Morning 08:00 post. Same words as the evening announcement; only the publish time differs.
+// Evening announcement (20:30 Asia/Riyadh) for the next day's occasions.
+// The caption names the occasion's calendar date (dateLabels). It does not say
+// غداً or Tomorrow, so the text stays right in every time zone and if read later.
+// Arabic date + brand hashtags on the opening line; English date on its own line;
+// Arabic and English names on separate lines. X keeps the event-page link.
+export function captionsTomorrow(ev) {
+  return captionsFor(ev, 'evening_announcement');
+}
+
+// Morning 09:00 Asia/Riyadh post. Same visible wording as the evening
+// announcement; only the publish time and utm_campaign (`today`) differ.
 // No «تذكير» / Reminder, and no «غداً» / Tomorrow.
 export function captionsReminder(ev) {
-  return captionsTomorrow(ev);
+  return captionsFor(ev, 'today');
 }

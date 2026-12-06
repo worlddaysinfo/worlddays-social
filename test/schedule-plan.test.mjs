@@ -38,13 +38,13 @@ test('prominence ranks UAE National Day first', () => {
   ]);
 });
 
-test('localTimeOn yields 20:30 and 08:00 Asia/Riyadh', () => {
+test('localTimeOn yields 20:30 and 09:00 Asia/Riyadh', () => {
   const ev = localTimeOn('2026-12-02', 20, 30, 'Asia/Riyadh');
-  const mo = localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh');
+  const mo = localTimeOn('2026-12-02', 9, 0, 'Asia/Riyadh');
   assert.equal(iso(ev), '2026-12-02T17:30:00.000Z');
-  assert.equal(iso(mo), '2026-12-02T05:00:00.000Z');
+  assert.equal(iso(mo), '2026-12-02T06:00:00.000Z');
   assert.deepEqual(postClock('tomorrow'), { hour: 20, minute: 30 });
-  assert.deepEqual(postClock('reminder'), { hour: 8, minute: 0 });
+  assert.deepEqual(postClock('reminder'), { hour: 9, minute: 0 });
 });
 
 test('evening wave selects tomorrow’s occasions and morning reminder selects that same day', () => {
@@ -108,7 +108,7 @@ test('2 Dec evening غداً announcement: previous evening 8:30 PM; X/IG top 3;
   assert.deepEqual(skipped(rows, 'instagram'), []);
 });
 
-test('2 Dec morning reminder is 08:00, not 07:30; same ranking and cap; Facebook still 2 posts, 60 minutes apart', () => {
+test('2 Dec morning reminder is 09:00, not 08:00; same ranking and cap; Facebook still 2 posts, 60 minutes apart', () => {
   const first = localTimeOn('2026-12-02', postClock('reminder').hour, postClock('reminder').minute, 'Asia/Riyadh');
   const rows = planSchedule({
     events: TOP3, channels: CHANNELS, first, gapMin: 20,
@@ -127,16 +127,16 @@ test('2 Dec morning reminder is 08:00, not 07:30; same ranking and cap; Facebook
   ]);
   assert.deepEqual(ig.map(p => p.slug), x.map(p => p.slug));
   assert.deepEqual(x.map(p => p.utc), [
-    '2026-12-02T05:00:00.000Z', // 8:00 AM
-    '2026-12-02T05:20:00.000Z', // 8:20 AM
-    '2026-12-02T05:40:00.000Z', // 8:40 AM
+    '2026-12-02T06:00:00.000Z', // 9:00 AM
+    '2026-12-02T06:20:00.000Z', // 9:20 AM
+    '2026-12-02T06:40:00.000Z', // 9:40 AM
   ]);
   assert.ok(x.every(p => p.key.startsWith('2026-12-02|reminder|')));
 
   assert.deepEqual(fb.map(p => p.slug), ['uae-national-day', 'world-futures-day']);
   assert.deepEqual(fb.map(p => p.utc), [
-    '2026-12-02T05:00:00.000Z', // 8:00 AM
-    '2026-12-02T06:00:00.000Z', // 9:00 AM, 60 minutes later
+    '2026-12-02T06:00:00.000Z', // 9:00 AM
+    '2026-12-02T07:00:00.000Z', // 10:00 AM, 60 minutes later
   ]);
   assert.deepEqual(skipped(rows, 'facebook'), [
     'international-day-for-the-abolition-of-slavery',
@@ -150,7 +150,7 @@ test('evening غداً keys and morning تذكير keys do not collide, and lega
     gapMin: 20, date: '2026-12-02', mode: 'tomorrow',
   });
   const morning = planSchedule({
-    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh'),
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 9, 0, 'Asia/Riyadh'),
     gapMin: 20, date: '2026-12-02', mode: 'reminder',
   });
   const ek = evening.find(r => r.channel.service === 'twitter').key;
@@ -162,7 +162,7 @@ test('evening غداً keys and morning تذكير keys do not collide, and lega
   const announced = { [ek]: { id: 'evening-post' } };
   const todayLog = { '2026-12-02|today|uae-national-day|tw': { id: 'old-today' } };
   const morningAfterAnnounce = planSchedule({
-    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh'),
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 9, 0, 'Asia/Riyadh'),
     gapMin: 20, date: '2026-12-02', mode: 'reminder', log: { ...announced, ...todayLog },
   }).find(r => r.channel.service === 'twitter');
   assert.equal(morningAfterAnnounce.action, 'schedule');
@@ -174,7 +174,7 @@ test('evening غداً keys and morning تذكير keys do not collide, and lega
   assert.equal(eveningAgain.action, 'already');
 
   const morningAgain = planSchedule({
-    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 8, 0, 'Asia/Riyadh'),
+    events: [ev], channels: CHANNELS, first: localTimeOn('2026-12-02', 9, 0, 'Asia/Riyadh'),
     gapMin: 20, date: '2026-12-02', mode: 'reminder', log: { [mk]: { id: 'morning-post' } },
   }).find(r => r.channel.service === 'twitter');
   assert.equal(morningAgain.action, 'already');
@@ -191,12 +191,20 @@ test('morning and evening captions both use 2 Dec 2026 and neither says تذكي
   const evening = captionsTomorrow(occasion);
   const morning = captionsReminder(occasion);
   const relative = /غداً|غدا|Tomorrow|tomorrow|تذكير|Reminder/;
-  for (const key of ['x', 'facebook', 'instagram']) {
-    assert.equal(morning[key], evening[key]);
+  for (const key of ['x', 'facebook']) {
+    assert.equal(
+      morning[key].replaceAll('utm_campaign=today', 'utm_campaign=evening_announcement'),
+      evening[key],
+    );
+    assert.match(morning[key], /utm_campaign=today/);
+    assert.match(evening[key], /utm_campaign=evening_announcement/);
     assert.match(morning[key], /^الأربعاء، 2 ديسمبر 2026 /);
     assert.equal(morning[key].split('\n')[1], 'Wed, 2 Dec 2026');
     assert.equal(relative.test(morning[key]), false, morning[key]);
   }
+  assert.equal(morning.instagram, evening.instagram);
+  assert.match(morning.instagram, /^الأربعاء، 2 ديسمبر 2026 /);
+  assert.equal(relative.test(morning.instagram), false, morning.instagram);
 });
 
 test('Facebook cap and spacing are config constants (defaults 2 and 60)', () => {

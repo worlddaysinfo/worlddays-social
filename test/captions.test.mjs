@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { altTextFor, captionsReminder, captionsTomorrow, photoCreditLine, questionFor } from '../src/captions.mjs';
+import { altTextFor, captionsReminder, captionsTomorrow, photoCreditLine, questionFor, xLen } from '../src/captions.mjs';
 import { dateLabels } from '../src/render.mjs';
 
 const ev = {
@@ -58,18 +58,31 @@ test('evening announcement uses the calendar date, not غداً or Tomorrow', ()
   assert.match(c.instagram, /الرابط في البايو/);
 });
 
-test('morning captions match the evening announcement and do not say تذكير or Reminder', () => {
+function sameWording(morning, evening) {
+  return morning.replaceAll('utm_campaign=today', 'utm_campaign=evening_announcement');
+}
+
+test('morning captions match the evening announcement wording and use utm_campaign=today', () => {
   const evening = captionsTomorrow(ev);
   const morning = captionsReminder(ev);
   const d = dateLabels(ev);
-  for (const key of ['x', 'facebook', 'instagram']) {
-    assert.equal(morning[key], evening[key]);
+  for (const key of ['x', 'facebook']) {
+    assert.equal(sameWording(morning[key], evening[key]), evening[key]);
     const lines = morning[key].split('\n');
     assert.equal(lines[0], `${d.ar} ${BRAND}`);
     assert.equal(lines[1], d.en);
     assert.equal(RELATIVE_TIME.test(morning[key]), false, `${key} still has a relative label:\n${morning[key]}`);
+    assert.match(morning[key], /utm_campaign=today/);
+    assert.doesNotMatch(morning[key], /utm_campaign=evening_announcement/);
+    assert.match(evening[key], /utm_campaign=evening_announcement/);
+    assert.match(morning[key], /https:\/\/worlddays\.info\/\?e=/);
+    assert.doesNotMatch(morning[key], /الرابط في البايو/);
   }
+  assert.match(morning.x, /التفاصيل والعدّ التنازلي/);
+  // Instagram has no clickable occasion URL, so the two captions stay identical.
+  assert.equal(morning.instagram, evening.instagram);
   assert.match(morning.instagram, /الرابط في البايو/);
+  assert.equal(RELATIVE_TIME.test(morning.instagram), false);
 });
 
 test('the health question no longer says تذكير', () => {
@@ -108,7 +121,8 @@ test('CC BY-SA photo credit names the author and license', () => {
     assert.match(c.instagram, /CC BY-SA 2\.0/);
     assert.doesNotMatch(c.x, /commons\.wikimedia\.org/);
   }
-  assert.equal(morning.x, evening.x);
+  assert.equal(sameWording(morning.x, evening.x), evening.x);
+  assert.match(morning.x, /utm_campaign=today/);
   assert.match(evening.x, /utm_campaign=evening_announcement/);
   assert.match(evening.x, /^الأربعاء، 2 ديسمبر 2026 /);
   assert.equal(evening.x.split('\n')[1], 'Wed, 2 Dec 2026');
@@ -128,4 +142,60 @@ test('photo credit is omitted unless the license is CC BY-SA', () => {
   assert.equal(photoCreditLine({ author: 'François-Auguste Biard', license: 'Public domain' }), '');
   assert.equal(photoCreditLine(null), '');
   assert.equal(altTextFor(ev), `${ev.ar} — ${ev.en}`);
+});
+
+const LONG_OCCASIONS = [
+  ev,
+  {
+    ar: 'اليوم الدولي لإلغاء الرق',
+    en: 'International Day for the Abolition of Slavery',
+    cat: 'social',
+    locAr: 'عالمي',
+    locEn: 'Worldwide',
+    start: '2026-12-02',
+    end: '2026-12-02',
+    days: 1,
+    url: 'https://worlddays.info/?e=international-day-for-the-abolition-of-slavery',
+  },
+  {
+    ar: 'اليوم العالمي للتوعية بمرض الزهايمر والخرف وأنواع الإعاقة الإدراكية',
+    en: 'World Alzheimer and Cognitive Disability Awareness Day',
+    cat: 'health',
+    locAr: 'عالمي',
+    locEn: 'Worldwide',
+    start: '2026-12-01',
+    end: '2026-12-01',
+    days: 1,
+    url: 'https://worlddays.info/?e=world-alzheimer-and-cognitive-disability-awareness-day',
+  },
+  {
+    ar: 'اليوم الوطني للمملكة العربية السعودية',
+    en: 'Saudi Arabia National Day',
+    cat: 'national',
+    locAr: 'السعودية',
+    locEn: 'Saudi Arabia',
+    start: '2026-09-23',
+    end: '2026-09-23',
+    days: 1,
+    url: 'https://worlddays.info/?e=saudi-national-day',
+    photoCredit: bySa,
+  },
+];
+
+test('morning and evening X captions stay at or under 275 weighted characters, including long names', () => {
+  for (const occasion of LONG_OCCASIONS) {
+    const morning = captionsReminder(occasion);
+    const evening = captionsTomorrow(occasion);
+    const mLen = xLen(morning.x);
+    const eLen = xLen(evening.x);
+    assert.ok(mLen <= 275, `morning X is ${mLen} for ${occasion.en}:\n${morning.x}`);
+    assert.ok(eLen <= 275, `evening X is ${eLen} for ${occasion.en}:\n${evening.x}`);
+    assert.ok(mLen <= 280);
+    assert.match(morning.x, /#اجندة_العالم #WorldDays/);
+    assert.match(morning.x, /utm_campaign=today/);
+    assert.match(evening.x, /utm_campaign=evening_announcement/);
+    assert.match(morning.x, /التفاصيل والعدّ التنازلي/);
+    // Brand hashtags stay on the opening line even when fitX trims the question or extra tags.
+    assertBrandOnOpeningLine(morning.x, dateLabels(occasion).ar);
+  }
 });
