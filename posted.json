@@ -518,5 +518,29 @@
   "2026-12-06|reminder|spain-constitution-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b14cdde1c202fc1dc48dcf4",
     "dueAt": "2026-12-06T05:20:00.000Z"
+  },
+  "2026-12-07|international-civil-aviation-day|6b0ada878541f09ecbd34919": {
+    "id": "6b15829ed2f760b7337bd69e",
+    "dueAt": "2026-12-06T17:30:00.000Z"
+  },
+  "2026-12-07|al-murabbaaniyyah|6b0ada878541f09ecbd34919": {
+    "id": "6b15829f9b3fd5a6bb2bdeaf",
+    "dueAt": "2026-12-06T17:50:00.000Z"
+  },
+  "2026-12-07|international-civil-aviation-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b15829fb623788d98b2434e",
+    "dueAt": "2026-12-06T17:30:00.000Z"
+  },
+  "2026-12-07|al-murabbaaniyyah|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b15829fd2f760b7337bd6fd",
+    "dueAt": "2026-12-06T18:30:00.000Z"
+  },
+  "2026-12-07|international-civil-aviation-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1582a0d2f760b7337bd73a",
+    "dueAt": "2026-12-06T17:30:00.000Z"
+  },
+  "2026-12-07|al-murabbaaniyyah|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1582a09b3fd5a6bb2bdef7",
+    "dueAt": "2026-12-06T17:50:00.000Z"
   }
 }
