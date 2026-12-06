@@ -3,9 +3,9 @@ name: World Days – daily reminders
 on:
   schedule:
     # Cron time is when the job starts, not when Buffer publishes.
-    # 15:00 UTC = 18:00 Asia/Riyadh: build the next day's cards and schedule them for 20:30 (2.5h lead). The caption uses the calendar date, not غداً.
+    # 15:00 UTC = 18:00 Asia/Riyadh: build the next day's cards and schedule them for 20:30 (2.5h lead). Caption starts with ⏰ غداً | Tomorrow, then the calendar date.
     - cron: "0 15 * * *"
-    # 02:00 UTC = 05:00 Asia/Riyadh: build today's cards and schedule the same caption for 08:00 (3h lead). Not 07:30. The text does not say تذكير.
+    # 02:00 UTC = 05:00 Asia/Riyadh: build today's cards and schedule them for 09:00 (4h lead). Caption starts with 📅 اليوم | Today, then the calendar date. The text does not say تذكير.
     - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
@@ -13,7 +13,7 @@ on:
         description: "Occasion date (YYYY-MM-DD). Empty: tomorrow for the evening wave, today for the morning reminder."
         required: false
       mode:
-        description: "tomorrow = 20:30 announcement of the next day's occasions · reminder = 08:00 post of today's occasions, same caption (calendar date, not تذكير)"
+        description: "tomorrow = 20:30 announcement (⏰ غداً | Tomorrow, then the date) · reminder = 09:00 post (📅 اليوم | Today, then the date; not تذكير)"
         type: choice
         options: [tomorrow, reminder]
         default: tomorrow
