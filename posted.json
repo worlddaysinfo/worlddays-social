@@ -510,5 +510,13 @@
   "2026-12-06|spain-constitution-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b1431092a341611cd6e698a",
     "dueAt": "2026-12-05T17:50:00.000Z"
+  },
+  "2026-12-06|reminder|finland-independence-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b14cdde917a597feb7fdb8a",
+    "dueAt": "2026-12-06T05:00:00.000Z"
+  },
+  "2026-12-06|reminder|spain-constitution-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b14cdde1c202fc1dc48dcf4",
+    "dueAt": "2026-12-06T05:20:00.000Z"
   }
 }
