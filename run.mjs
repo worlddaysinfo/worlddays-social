@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// World Days — evening announcement for the next day's occasions, then the same caption at 09:00.
+// World Days — evening announcement (⏰ غداً | Tomorrow) for the next day's occasions, then the morning post (📅 اليوم | Today) at 09:00.
 //   node run.mjs build     → render cards for the wave's occasion date (tomorrow, or today when WD_MODE=reminder)
 //   node run.mjs publish   → schedule each event on every connected Buffer channel (needs public MEDIA_BASE_URL)
 //   node run.mjs channels  → list Buffer channels (to verify the connection)
@@ -17,8 +17,8 @@ import { listChannels, createPost, countScheduledPosts } from './src/buffer.mjs'
 import { prominence, sortByProminence, planSchedule, FB_MAX_PER_RUN, FB_STAGGER_MIN, localTimeOn, formatInZone, eventDateForMode, postClock } from './src/schedule.mjs';
 
 const TZ = process.env.WD_TIMEZONE || 'Asia/Riyadh';
-// WD_MODE=reminder → 09:00 post for today's occasions (same wording as the evening announcement; utm_campaign=today).
-// Otherwise (tomorrow) → 20:30 announcement for the next day's occasions. The caption uses the calendar date.
+// WD_MODE=reminder → 09:00 post for today's occasions (📅 اليوم | Today, then the calendar date; utm_campaign=today).
+// Otherwise (tomorrow) → 20:30 announcement (⏰ غداً | Tomorrow, then the calendar date).
 const MODE = process.env.WD_MODE === 'reminder' ? 'reminder' : 'tomorrow';
 const CLOCK = postClock(MODE);
 function envNumber(name, fallback) {
@@ -57,7 +57,7 @@ async function build(dateArg) {
   const dir = path.join(ROOT, 'media', ymd(target));
   console.log(`[build:${MODE}] ${wd.ALL_EVENTS.length} events in database (${wd.mode}) · ${events.length} selected for ${ymd(target)}`);
   events.forEach(e => console.log('   •', e.ar, '|', e.en));
-  // Photo cards stay the current design: no «اليوم» / «تذكير» badge. Mode only changes the caption.
+  // Photo cards stay the current design: no «غداً» / «اليوم» / «تذكير» badge. The relative label is caption-only.
   const rendered = events.length ? await renderCards(events, dir, { today: false, reminder: false }) : [];
   const manifest = {
     date: ymd(target), mode: MODE, generatedAt: new Date().toISOString(),

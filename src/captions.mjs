@@ -87,11 +87,17 @@ function footerTags(ev) {
   };
 }
 
-// Shared caption body. Evening and morning use the same visible wording
-// (calendar date, not غداً / Tomorrow / تذكير / Reminder). Only utm_campaign
-// differs, so site analytics can tell the waves apart. Instagram still points
-// to the bio instead of a clickable link.
-function captionsFor(ev, campaign) {
+// Relative label above the calendar date. Hashtags stay on the date line.
+// X, Facebook, and Instagram only — card images get no badge, and the caption
+// never says تذكير / Reminder.
+const EVENING_LABEL = '⏰ غداً | Tomorrow';
+const MORNING_LABEL = '📅 اليوم | Today';
+
+// Shared caption body. Both waves keep the calendar date, separate Arabic and
+// English lines, and one link at the end. The label and utm_campaign differ
+// so a reader (and site analytics) can tell the waves apart. Instagram still
+// points to the bio instead of a clickable occasion link.
+function captionsFor(ev, campaign, label) {
   const d = dateLabels(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const locEn = ev.locEn ? `\n📍 ${ev.locEn}` : '';
@@ -99,8 +105,11 @@ function captionsFor(ev, campaign) {
   const urlX = withUtm(ev.url, 'x', campaign);
   const urlFb = withUtm(ev.url, 'facebook', campaign);
   const urlYt = withUtm(ev.url, 'youtube', campaign);
-  const head = `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}\n${ev.en}`;
+  const dated = `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}\n${ev.en}`;
+  const head = `${label}\n${dated}`;
 
+  // fitX drops the question before anything else. The label, date-line
+  // hashtags, and link sit in head/tail, so they are not trimmed.
   let x = fitX(`${head}${loc}`, [questionFor(ev.cat)], tags.x,
     `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
   const xCredit = photoCreditLine(ev.photoCredit);
@@ -108,13 +117,14 @@ function captionsFor(ev, campaign) {
 
   const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
   const creditSuffix = credit ? `\n\n${credit}` : '';
-  const long = url => `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}${loc}\n\n${ev.en}${locEn}\n\n` +
+  const long = (url, lead = '') => `${lead}${d.ar} ${BRAND}\n${d.en}\n${ev.ar}${loc}\n\n${ev.en}${locEn}\n\n` +
     `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags.long}` + creditSuffix;
 
-  const instagram = long(ev.url).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
-  const facebook = long(urlFb);
+  const lead = `${label}\n`;
+  const instagram = long(ev.url, lead).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
+  const facebook = long(urlFb, lead);
 
-  const tiktok = `${head}\n🔗 worlddays.info\n${tags.long} #fyp` + creditSuffix;
+  const tiktok = `${dated}\n🔗 worlddays.info\n${tags.long} #fyp` + creditSuffix;
 
   let ytTitle = `${ev.ar} | ${ev.en}`;
   if ([...ytTitle].length > 95) ytTitle = [...ev.ar].slice(0, 95).join('');
@@ -124,17 +134,15 @@ function captionsFor(ev, campaign) {
 }
 
 // Evening announcement (20:30 Asia/Riyadh) for the next day's occasions.
-// The caption names the occasion's calendar date (dateLabels). It does not say
-// غداً or Tomorrow, so the text stays right in every time zone and if read later.
-// Arabic date + brand hashtags on the opening line; English date on its own line;
-// Arabic and English names on separate lines. X keeps the event-page link.
+// First line is ⏰ غداً | Tomorrow, then the calendar date (dateLabels) with
+// the brand hashtags. English date on its own line; Arabic and English names
+// on separate lines. X keeps the event-page link (utm_campaign=evening_announcement).
 export function captionsTomorrow(ev) {
-  return captionsFor(ev, 'evening_announcement');
+  return captionsFor(ev, 'evening_announcement', EVENING_LABEL);
 }
 
-// Morning 09:00 Asia/Riyadh post. Same visible wording as the evening
-// announcement; only the publish time and utm_campaign (`today`) differ.
-// No «تذكير» / Reminder, and no «غداً» / Tomorrow.
+// Morning 09:00 Asia/Riyadh post. First line is 📅 اليوم | Today, then the
+// same calendar date and wording. utm_campaign is `today`. No «تذكير» / Reminder.
 export function captionsReminder(ev) {
-  return captionsFor(ev, 'today');
+  return captionsFor(ev, 'today', MORNING_LABEL);
 }

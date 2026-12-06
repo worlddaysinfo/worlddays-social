@@ -180,7 +180,7 @@ test('evening غداً keys and morning تذكير keys do not collide, and lega
   assert.equal(morningAgain.action, 'already');
 });
 
-test('morning and evening captions both use 2 Dec 2026 and neither says تذكير or غداً', () => {
+test('morning and evening captions both use 2 Dec 2026; evening says غداً, morning says اليوم, neither says تذكير', () => {
   const occasion = {
     ...TOP3[0],
     start: '2026-12-02',
@@ -190,21 +190,29 @@ test('morning and evening captions both use 2 Dec 2026 and neither says تذكي
   };
   const evening = captionsTomorrow(occasion);
   const morning = captionsReminder(occasion);
-  const relative = /غداً|غدا|Tomorrow|tomorrow|تذكير|Reminder/;
+  const forbidden = /تذكير|Reminder/;
   for (const key of ['x', 'facebook']) {
+    assert.equal(morning[key].split('\n')[0], '📅 اليوم | Today');
+    assert.equal(evening[key].split('\n')[0], '⏰ غداً | Tomorrow');
     assert.equal(
-      morning[key].replaceAll('utm_campaign=today', 'utm_campaign=evening_announcement'),
-      evening[key],
+      morning[key].split('\n').slice(1).join('\n').replaceAll('utm_campaign=today', 'utm_campaign=evening_announcement'),
+      evening[key].split('\n').slice(1).join('\n'),
     );
     assert.match(morning[key], /utm_campaign=today/);
     assert.match(evening[key], /utm_campaign=evening_announcement/);
-    assert.match(morning[key], /^الأربعاء، 2 ديسمبر 2026 /);
-    assert.equal(morning[key].split('\n')[1], 'Wed, 2 Dec 2026');
-    assert.equal(relative.test(morning[key]), false, morning[key]);
+    assert.match(morning[key], /^📅 اليوم \| Today\nالأربعاء، 2 ديسمبر 2026 /);
+    assert.equal(morning[key].split('\n')[2], 'Wed, 2 Dec 2026');
+    assert.equal(forbidden.test(morning[key]), false, morning[key]);
+    assert.equal(forbidden.test(evening[key]), false, evening[key]);
   }
-  assert.equal(morning.instagram, evening.instagram);
-  assert.match(morning.instagram, /^الأربعاء، 2 ديسمبر 2026 /);
-  assert.equal(relative.test(morning.instagram), false, morning.instagram);
+  assert.equal(
+    morning.instagram.split('\n').slice(1).join('\n'),
+    evening.instagram.split('\n').slice(1).join('\n'),
+  );
+  assert.match(morning.instagram, /^📅 اليوم \| Today\nالأربعاء، 2 ديسمبر 2026 /);
+  assert.match(evening.instagram, /^⏰ غداً \| Tomorrow\nالأربعاء، 2 ديسمبر 2026 /);
+  assert.equal(forbidden.test(morning.instagram), false, morning.instagram);
+  assert.equal(forbidden.test(evening.instagram), false, evening.instagram);
 });
 
 test('Facebook cap and spacing are config constants (defaults 2 and 60)', () => {
