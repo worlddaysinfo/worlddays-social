@@ -598,5 +598,37 @@
   "2026-12-08|uzbekistan-constitution-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b16d8c46e5e5c39660a5212",
     "dueAt": "2026-12-07T18:10:00.000Z"
+  },
+  "2026-12-08|reminder|gitex-global-2026|6b0ada878541f09ecbd34919": {
+    "id": "6b1771b12b7208a7613beeb6",
+    "dueAt": "2026-12-08T06:00:00.000Z"
+  },
+  "2026-12-08|reminder|automechanika-dubai|6b0ada878541f09ecbd34919": {
+    "id": "6b1771b18f7a00e624e92243",
+    "dueAt": "2026-12-08T06:20:00.000Z"
+  },
+  "2026-12-08|reminder|uzbekistan-constitution-day|6b0ada878541f09ecbd34919": {
+    "id": "6b1771b18f7a00e624e9227f",
+    "dueAt": "2026-12-08T06:40:00.000Z"
+  },
+  "2026-12-08|reminder|gitex-global-2026|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b1771b1b0e92e6cb1b72bc1",
+    "dueAt": "2026-12-08T06:00:00.000Z"
+  },
+  "2026-12-08|reminder|automechanika-dubai|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b1771b22b7208a7613bef11",
+    "dueAt": "2026-12-08T07:00:00.000Z"
+  },
+  "2026-12-08|reminder|gitex-global-2026|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1771b2ca111b1e8722c34b",
+    "dueAt": "2026-12-08T06:00:00.000Z"
+  },
+  "2026-12-08|reminder|automechanika-dubai|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1771b2ca111b1e8722c371",
+    "dueAt": "2026-12-08T06:20:00.000Z"
+  },
+  "2026-12-08|reminder|uzbekistan-constitution-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1771b2ca111b1e8722c39d",
+    "dueAt": "2026-12-08T06:40:00.000Z"
   }
 }
