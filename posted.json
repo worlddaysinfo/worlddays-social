@@ -758,5 +758,29 @@
   "2026-12-10|reminder|riyadh-international-book-fair|6b0ada4c8541f09ecbd34724": {
     "id": "6b1a1fa2c0e3979f17c353e1",
     "dueAt": "2026-12-10T06:40:00.000Z"
+  },
+  "2026-12-11|international-mountain-day|6b0ada878541f09ecbd34919": {
+    "id": "6b1ad552c5714f8d6e1b8a58",
+    "dueAt": "2026-12-10T17:30:00.000Z"
+  },
+  "2026-12-11|burkina-faso-republic-day|6b0ada878541f09ecbd34919": {
+    "id": "6b1ad552debf858b01a91cb2",
+    "dueAt": "2026-12-10T17:50:00.000Z"
+  },
+  "2026-12-11|international-mountain-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b1ad5527db8a2ca32eeb01b",
+    "dueAt": "2026-12-10T17:30:00.000Z"
+  },
+  "2026-12-11|burkina-faso-republic-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b1ad553800fdb40647f9aab",
+    "dueAt": "2026-12-10T18:30:00.000Z"
+  },
+  "2026-12-11|international-mountain-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1ad5537db8a2ca32eeb01c",
+    "dueAt": "2026-12-10T17:30:00.000Z"
+  },
+  "2026-12-11|burkina-faso-republic-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1ad5537db8a2ca32eeb01e",
+    "dueAt": "2026-12-10T17:50:00.000Z"
   }
 }
