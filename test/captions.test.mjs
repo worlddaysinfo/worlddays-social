@@ -21,6 +21,29 @@ const EVENING_LABEL = '⏰ غداً | Tomorrow';
 const MORNING_LABEL = '📅 اليوم | Today';
 const NO_REMINDER = /تذكير|Reminder/;
 
+// X organic format: no emoji, English first with Arabic under it, brand hashtags on the
+// first line only, blank lines between sections, one link last.
+function assertXFormat(text, { wave, d }) {
+  const [lblEn, lblAr] = wave === 'tomorrow' ? ['Tomorrow', 'غداً'] : ['Today', 'اليوم'];
+  const blocks = text.split('\n\n');
+  assert.equal(/\p{Extended_Pictographic}/u.test(text), false, 'X caption has an emoji:\n' + text);
+  assert.ok(blocks[0].startsWith(BRAND), 'first line starts with the brand hashtags');
+  assert.equal(blocks[0].includes('\n'), false);
+  assert.equal(text.slice(blocks[0].length).includes('#'), false, 'hashtags only on the first line');
+  assert.equal((text.match(/#اجندة_العالم/g) || []).length, 1);
+  assert.equal((text.match(/#WorldDays/g) || []).length, 1);
+  const [en, ar] = blocks[1].split('\n');
+  assert.equal(en, lblEn + ': ' + ev.en);
+  assert.equal(ar, lblAr + ': ' + ev.ar);
+  assert.equal(HAMZA_BRAND.test(text), false);
+  assert.doesNotMatch(text, /هنّئوا|الردود|📲|🔗|📍|🎉|👇|تذكير|Reminder/);
+  const lines = text.split('\n');
+  assert.match(lines[lines.length - 1], /^https:\/\/worlddays\.info\/\?e=/);
+  assert.equal((text.match(/https?:\/\/\S+/g) || []).length, 1);
+  assert.ok(xLen(text) <= 275, 'X length ' + xLen(text));
+  if (d) assert.ok(text.includes('\n\n' + d.ar.replace('الأربعاء، ', 'الأربعاء، ')) || /\n\n.+, \d+ \w+ \d{4}\n.+\d{4}\n\nhttps/.test(text));
+}
+
 function assertBrandOnDateLine(text, arabicDate) {
   const lines = String(text).split('\n');
   assert.equal(lines[0].includes('#'), false, `label line must not carry hashtags:\n${lines[0]}`);
@@ -49,7 +72,8 @@ test('evening announcement leads with غداً | Tomorrow, then the calendar dat
   for (const key of ['tiktok', 'youtube', 'ytTitle']) {
     assert.doesNotMatch(c[key], /غداً|Tomorrow|تذكير|Reminder|📅 اليوم/);
   }
-  for (const key of ['x', 'facebook', 'instagram']) {
+  assertXFormat(c.x, { wave: 'tomorrow', d });
+  for (const key of ['facebook', 'instagram']) {
     const lines = c[key].split('\n');
     assert.equal(lines[0], EVENING_LABEL);
     assert.equal(lines[1], `${d.ar} ${BRAND}`);
@@ -69,7 +93,11 @@ test('morning captions lead with اليوم | Today and use utm_campaign=today',
   const evening = captionsTomorrow(ev);
   const morning = captionsReminder(ev);
   const d = dateLabels(ev);
-  for (const key of ['x', 'facebook']) {
+  assertXFormat(morning.x, { wave: 'today', d });
+  assert.equal(morning.x.replaceAll('utm_campaign=today', 'utm_campaign=evening_announcement').replace('Today: ', 'Tomorrow: ').replace('اليوم: ', 'غداً: '), evening.x);
+  assert.match(morning.x, /utm_campaign=today/);
+  assert.match(evening.x, /utm_campaign=evening_announcement/);
+  for (const key of ['facebook']) {
     assert.equal(sameWording(morning[key], evening[key]), bodyAfterLabel(evening[key]));
     const lines = morning[key].split('\n');
     assert.equal(lines[0], MORNING_LABEL);
@@ -84,7 +112,6 @@ test('morning captions lead with اليوم | Today and use utm_campaign=today',
     assert.doesNotMatch(morning[key], /الرابط في البايو/);
     assert.equal((morning[key].match(/https?:\/\/\S+/g) || []).length, 1);
   }
-  assert.match(morning.x, /التفاصيل والعدّ التنازلي/);
   // Instagram has no clickable occasion URL; only the label line differs.
   assert.equal(bodyAfterLabel(morning.instagram), bodyAfterLabel(evening.instagram));
   assert.match(morning.instagram, /^📅 اليوم \| Today\n/);
@@ -105,7 +132,6 @@ test('the health question no longer says تذكير', () => {
     cat: 'health',
     url: 'https://worlddays.info/?e=health-day',
   });
-  assert.match(health.x, /هل تعرف أحداً يهمه هذا اليوم؟/);
   for (const key of ['x', 'facebook', 'instagram']) {
     assert.equal(/تذكير|Reminder/.test(health[key]), false, health[key]);
   }
@@ -130,18 +156,17 @@ test('CC BY-SA photo credit names the author and license', () => {
     assert.match(c.instagram, /CC BY-SA 2\.0/);
     assert.doesNotMatch(c.x, /commons\.wikimedia\.org/);
   }
-  assert.equal(sameWording(morning.x, evening.x), bodyAfterLabel(evening.x));
+  assertXFormat(morning.x, { wave: 'today' });
+  assertXFormat(evening.x, { wave: 'tomorrow' });
   assert.match(morning.x, /utm_campaign=today/);
   assert.match(evening.x, /utm_campaign=evening_announcement/);
-  assert.match(evening.x, /^⏰ غداً \| Tomorrow\n/);
-  assert.equal(evening.x.split('\n')[1], `الأربعاء، 2 ديسمبر 2026 ${BRAND}`);
-  assert.equal(evening.x.split('\n')[2], 'Wed, 2 Dec 2026');
+  assert.match(evening.x, /Wednesday, 2 December 2026\nالأربعاء، 2 ديسمبر 2026/);
   assert.doesNotMatch(evening.x + evening.facebook + evening.instagram, NO_REMINDER);
   const alt = altTextFor(credited);
   assert.match(alt, /Michael Surran/);
   assert.match(alt, /CC BY-SA 2\.0/);
   assert.match(alt, /اليوم العالمي لمحو الأمية الحاسوبية/);
-  for (const text of [morning.x, morning.facebook, morning.instagram]) {
+  for (const text of [morning.facebook, morning.instagram]) {
     assert.match(text, /^📅 اليوم \| Today\n/);
     assert.doesNotMatch(text, NO_REMINDER);
     assert.doesNotMatch(text, /غداً|Tomorrow/);
@@ -204,19 +229,20 @@ test('morning and evening X captions stay at or under 275 weighted characters, i
     assert.ok(eLen <= 275, `evening X is ${eLen} for ${occasion.en}:\n${evening.x}`);
     assert.ok(mLen <= 280);
     assert.ok(eLen <= 280);
-    assert.match(morning.x, /^📅 اليوم \| Today\n/);
-    assert.match(evening.x, /^⏰ غداً \| Tomorrow\n/);
-    assert.doesNotMatch(morning.x, NO_REMINDER);
-    assert.doesNotMatch(evening.x, NO_REMINDER);
-    assert.match(morning.x, /#اجندة_العالم #WorldDays/);
+    assert.ok(morning.x.startsWith(BRAND) && evening.x.startsWith(BRAND));
+    assert.equal(/\p{Extended_Pictographic}/u.test(morning.x + evening.x), false);
     assert.match(morning.x, /utm_campaign=today/);
     assert.match(evening.x, /utm_campaign=evening_announcement/);
-    assert.match(morning.x, /التفاصيل والعدّ التنازلي/);
-    assert.match(morning.x, /🔗 https:\/\/worlddays\.info\//);
     assert.equal((morning.x.match(/https?:\/\/\S+/g) || []).length, 1);
     assert.equal((evening.x.match(/https?:\/\/\S+/g) || []).length, 1);
-    // Brand hashtags stay on the date line even when fitX trims the question or extra tags.
-    assertBrandOnDateLine(morning.x, dateLabels(occasion).ar);
-    assertBrandOnDateLine(evening.x, dateLabels(occasion).ar);
+    assert.ok(morning.x.includes(occasion.en) && morning.x.includes(occasion.ar));
   }
+});
+
+test('X caption for a multi-day occasion shows the range and stays within 275', () => {
+  const fair = { ...ev, ar: 'معرض الرياض الدولي للكتاب', en: 'Riyadh International Book Fair', cat: 'culture', start: '2026-12-10', end: '2026-12-19', days: 10, url: 'https://worlddays.info/?e=riyadh-international-book-fair' };
+  const x = captionsReminder(fair).x;
+  assert.match(x, /Thursday, 10 December 2026 – 19 December/);
+  assert.ok(xLen(x) <= 275, x);
+  assert.equal(/\p{Extended_Pictographic}/u.test(x), false);
 });

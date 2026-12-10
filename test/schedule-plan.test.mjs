@@ -191,7 +191,12 @@ test('morning and evening captions both use 2 Dec 2026; evening says غداً, m
   const evening = captionsTomorrow(occasion);
   const morning = captionsReminder(occasion);
   const forbidden = /تذكير|Reminder/;
-  for (const key of ['x', 'facebook']) {
+  assert.ok(morning.x.startsWith('#اجندة_العالم #WorldDays'));
+  assert.match(morning.x, /Today: .+\nاليوم: /);
+  assert.match(evening.x, /Tomorrow: .+\nغداً: /);
+  assert.match(morning.x, /Wednesday, 2 December 2026\nالأربعاء، 2 ديسمبر 2026/);
+  assert.equal(forbidden.test(morning.x + evening.x), false);
+  for (const key of ['facebook']) {
     assert.equal(morning[key].split('\n')[0], '📅 اليوم | Today');
     assert.equal(evening[key].split('\n')[0], '⏰ غداً | Tomorrow');
     assert.equal(
