@@ -58,7 +58,7 @@ async function build(dateArg) {
   console.log(`[build:${MODE}] ${wd.ALL_EVENTS.length} events in database (${wd.mode}) · ${events.length} selected for ${ymd(target)}`);
   events.forEach(e => console.log('   •', e.ar, '|', e.en));
   // Photo cards stay the current design: no «غداً» / «اليوم» / «تذكير» badge. The relative label is caption-only.
-  const rendered = events.length ? await renderCards(events, dir, { today: false, reminder: false }) : [];
+  const rendered = events.length ? await renderCards(events, dir, { today: false, reminder: false, suffix: '-' + MODE }) : [];
   const manifest = {
     date: ymd(target), mode: MODE, generatedAt: new Date().toISOString(),
     items: rendered.map(({ ev, files }) => ({

@@ -93,11 +93,48 @@ function footerTags(ev) {
 const EVENING_LABEL = '⏰ غداً | Tomorrow';
 const MORNING_LABEL = '📅 اليوم | Today';
 
+// Full dates for the X caption: "Thursday, 10 December 2026" / "الخميس، 10 ديسمبر 2026".
+function longDates(ev) {
+  const fmt = (loc, o) => new Intl.DateTimeFormat(loc, { ...o, timeZone: 'UTC' });
+  const at = iso => new Date(iso + 'T12:00:00Z');
+  const part = (parts, t) => parts.find(p => p.type === t)?.value || '';
+  const p = fmt('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(at(ev.start));
+  let en = `${part(p, 'weekday')}, ${part(p, 'day')} ${part(p, 'month')} ${part(p, 'year')}`;
+  let ar = dateLabels({ ...ev, days: 1 }).ar;
+  if (ev.days > 1 && ev.end) {
+    en += ' – ' + fmt('en-GB', { day: 'numeric', month: 'long' }).format(at(ev.end));
+    ar += ' – ' + fmt('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' }).format(at(ev.end));
+  }
+  return { en, ar };
+}
+
+const X_LABELS = { today: ['Today', 'اليوم'], tomorrow: ['Tomorrow', 'غداً'] };
+
+// X caption, no emoji. Optional parts are dropped until it fits 275 weighted
+// characters: the occasion hashtag first, then the date block. The names and
+// the link are never dropped.
+export function xCaption(ev, wave, url) {
+  const [lblEn, lblAr] = X_LABELS[wave] || X_LABELS.today;
+  const d = longDates(ev);
+  const nt = nameTags(ev).ar;
+  const build = ({ tag, dates }) => [
+    [BRAND, tag ? nt : ''].filter(Boolean).join(' '),
+    `${lblEn}: ${ev.en}\n${lblAr}: ${ev.ar}`,
+    dates ? `${d.en}\n${d.ar}` : '',
+    url,
+  ].filter(Boolean).join('\n\n');
+  for (const o of [{ tag: !!nt, dates: true }, { tag: false, dates: true }, { tag: false, dates: false }]) {
+    const out = build(o);
+    if (xLen(out) <= 275) return out;
+  }
+  return build({ tag: false, dates: false });
+}
+
 // Shared caption body. Both waves keep the calendar date, separate Arabic and
 // English lines, and one link at the end. The label and utm_campaign differ
 // so a reader (and site analytics) can tell the waves apart. Instagram still
 // points to the bio instead of a clickable occasion link.
-function captionsFor(ev, campaign, label) {
+function captionsFor(ev, campaign, label, wave) {
   const d = dateLabels(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const locEn = ev.locEn ? `\n📍 ${ev.locEn}` : '';
@@ -108,12 +145,9 @@ function captionsFor(ev, campaign, label) {
   const dated = `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}\n${ev.en}`;
   const head = `${label}\n${dated}`;
 
-  // fitX drops the question before anything else. The label, date-line
-  // hashtags, and link sit in head/tail, so they are not trimmed.
-  let x = fitX(`${head}${loc}`, [questionFor(ev.cat)], tags.x,
-    `📲 التفاصيل والعدّ التنازلي:\n🔗 ${urlX}`);
-  const xCredit = photoCreditLine(ev.photoCredit);
-  if (xCredit && xLen(`${x}\n\n${xCredit}`) <= 275) x = `${x}\n\n${xCredit}`;
+  // X: no emoji, English first with Arabic under it, brand hashtags (plus the
+  // occasion tag when it exists) on the first line only, and one link last.
+  const x = xCaption(ev, wave, urlX);
 
   const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
   const creditSuffix = credit ? `\n\n${credit}` : '';
@@ -138,11 +172,11 @@ function captionsFor(ev, campaign, label) {
 // the brand hashtags. English date on its own line; Arabic and English names
 // on separate lines. X keeps the event-page link (utm_campaign=evening_announcement).
 export function captionsTomorrow(ev) {
-  return captionsFor(ev, 'evening_announcement', EVENING_LABEL);
+  return captionsFor(ev, 'evening_announcement', EVENING_LABEL, 'tomorrow');
 }
 
 // Morning 09:00 Asia/Riyadh post. First line is 📅 اليوم | Today, then the
 // same calendar date and wording. utm_campaign is `today`. No «تذكير» / Reminder.
 export function captionsReminder(ev) {
-  return captionsFor(ev, 'today', MORNING_LABEL);
+  return captionsFor(ev, 'today', MORNING_LABEL, 'today');
 }

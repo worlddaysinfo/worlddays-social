@@ -365,8 +365,10 @@ ${photo ? '<div class="photo"></div>\n<div class="headshade"></div>' : orb}
 </body>`;
 }
 
-export async function renderCards(events, outDir, { today = false, reminder = false } = {}) {
-  const sfx = reminder ? '-reminder' : today ? '-today' : '-reminder';
+export async function renderCards(events, outDir, { today = false, reminder = false, suffix } = {}) {
+  // suffix names the wave (-tomorrow / -reminder) so the evening and morning files never share a URL.
+  // Buffer keeps the first image it fetched for a URL, so a reused name publishes the stale card.
+  const sfx = suffix ?? (reminder ? '-reminder' : today ? '-today' : '-reminder');
   fs.mkdirSync(outDir, { recursive: true });
   const launchOpts = {};
   if (process.env.CHROMIUM_PATH) launchOpts.executablePath = process.env.CHROMIUM_PATH;
