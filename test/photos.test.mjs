@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  applyPhotoCredit, backgroundFileName, badgeText, cacheBackground, cardHtml,
+  applyPhotoCredit, backgroundFileName, badgeText, cacheBackground, cardHtml, fitNamesInPage, NAMES_START_PX, NAMES_MIN_PX, NAMES_MAX_H,
   commonsFileTitle, FEED_H, FEED_W, findAiBackground, parseCommonsCredit,
   selectCardBackground, stripHtml,
 } from '../src/render.mjs';
@@ -190,46 +190,72 @@ test('a PNG Commons thumb is stored as a JPEG and a later failure still keeps th
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('photo cards keep 1080×1350, connected Arabic, and no تذكير pill on the gradient fallback', () => {
+test('every card uses the new design: English above Arabic, same size, worlddays above أجندة العالم, no badges', () => {
   assert.equal(FEED_W, 1080);
   assert.equal(FEED_H, 1350);
   assert.equal(badgeText(), '');
   assert.equal(badgeText({ today: true }), '');
   assert.equal(badgeText({ reminder: true }), '');
 
-  const morning = cardHtml(ev, FEED_W, FEED_H, { background: 'world-computer-literacy-day-bg.jpg' });
-  assert.match(morning, /width:1080px;height:1350px/);
-  assert.match(morning, /class="has-photo"/);
-  assert.match(morning, /class="photo"/);
-  assert.match(morning, /\.photo\{[^}]*inset:0/);
-  assert.match(morning, /class="band"/);
-  assert.doesNotMatch(morning, /class="frame"/);
-  assert.doesNotMatch(morning, /\.band\{[^}]*border-radius/);
-  assert.match(morning, /world-computer-literacy-day-bg\.jpg/);
-  assert.doesNotMatch(morning, /اليوم · TODAY/);
-  assert.doesNotMatch(morning, /تذكير · REMINDER/);
-  assert.doesNotMatch(morning, /class="pill/);
-  assert.match(morning, /class="when small"/);
-  assert.match(morning, /lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية</);
-  assert.match(morning, /\.ar\{[^}]*direction:rtl[^}]*\}/);
-  assert.doesNotMatch(morning, /\.ar\{[^}]*letter-spacing/);
+  const photoCard = cardHtml(ev, FEED_W, FEED_H, { background: 'world-computer-literacy-day-bg.jpg' });
+  const fallback = [cardHtml(ev, FEED_W, FEED_H), cardHtml(ev, FEED_W, FEED_H, { today: true }), cardHtml(ev, FEED_W, FEED_H, { reminder: true })];
 
-  const evening = cardHtml(ev, FEED_W, FEED_H, { reminder: true, background: 'world-computer-literacy-day-bg.jpg' });
-  assert.doesNotMatch(evening, /تذكير · REMINDER/);
-  assert.doesNotMatch(evening, /اليوم · TODAY/);
-  assert.doesNotMatch(evening, /class="pill/);
+  for (const html of [photoCard, ...fallback]) {
+    assert.match(html, /width:1080px;height:1350px/);
+    // brand: «worlddays» above «أجندة العالم», logo mark beside it
+    assert.match(html, /class="brandtext"><div class="lat"><b>world<\/b><i>days<\/i><\/div><div class="brandar" lang="ar" dir="rtl">أجندة العالم<\/div>/);
+    assert.match(html, /class="m"><svg/);
+    // English name above Arabic name, both inside one block with one shared size
+    const en = html.indexOf('lang="en" dir="ltr">World Computer Literacy Day<');
+    const ar = html.indexOf('lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية<');
+    assert.ok(en > 0 && ar > en, 'English name comes before the Arabic name');
+    assert.match(html, /\.en,\.ar\{[^}]*font-weight:700;font-size:var\(--name-size\)/);
+    assert.doesNotMatch(html, /\n\.ar\{[^}]*font-size/);
+    assert.doesNotMatch(html, /\n\.en\{[^}]*font-size/);
+    assert.doesNotMatch(html, /\.ar\{[^}]*letter-spacing/);
+    // date: English line first, then Arabic
+    assert.ok(html.indexOf('class="e" lang="en" dir="ltr">Wed, 2 Dec 2026<') > 0);
+    assert.ok(html.indexOf('class="a" lang="ar" dir="rtl">') > html.indexOf('class="e" lang="en"'));
+    // no badges, chips, pills, emoji, category, location, or URL strip
+    for (const bad of [/class="pill/, /class="chip/, /class="frame"/, /class="loc"/, /class="bot"/, /class="url"/,
+      /تذكير/, /REMINDER/, /اليوم · TODAY/, /غداً/, /🗓|📍/, /Education/, /تعليم/, /worlddays\.info</]) {
+      assert.doesNotMatch(html, bad);
+    }
+  }
 
-  for (const opts of [{}, { today: true }, { reminder: true }]) {
-    const fallback = cardHtml(ev, FEED_W, FEED_H, opts);
-    assert.doesNotMatch(fallback, /has-photo/);
-    assert.doesNotMatch(fallback, /class="frame"/);
-    assert.doesNotMatch(fallback, /class="pill"/);
-    assert.doesNotMatch(fallback, /-bg\.jpg/);
-    assert.doesNotMatch(fallback, /تذكير/);
-    assert.doesNotMatch(fallback, /REMINDER/);
-    assert.doesNotMatch(fallback, /اليوم · TODAY/);
-    assert.match(fallback, /linear-gradient\(150deg,#4f46e5/);
-    assert.match(fallback, /lang="ar" dir="rtl">اليوم العالمي لمحو الأمية الحاسوبية</);
+  assert.match(photoCard, /class="has-photo"/);
+  assert.match(photoCard, /class="photo"/);
+  assert.match(photoCard, /\.photo\{[^}]*inset:0/);
+  assert.match(photoCard, /world-computer-literacy-day-bg\.jpg/);
+  assert.match(photoCard, /class="band"/);
+  assert.doesNotMatch(photoCard, /\.band\{[^}]*border-radius/);
+
+  for (const html of fallback) {
+    assert.match(html, /class="no-photo"/);
+    assert.doesNotMatch(html, /-bg\.jpg/);
+    assert.match(html, /linear-gradient\(150deg,#4f46e5/);
+  }
+});
+
+test('the names block shrinks English and Arabic together', () => {
+  const box = { style: { set: {} }, h: 600 };
+  const sizes = [];
+  const fake = {
+    document: {
+      querySelector: () => ({
+        style: { setProperty: (k, v) => { sizes.push(v); box.v = parseInt(v, 10); } },
+        getBoundingClientRect: () => ({ height: box.v * 8 }),
+      }),
+    },
+  };
+  const prev = globalThis.document;
+  globalThis.document = fake.document;
+  try {
+    const size = fitNamesInPage([NAMES_START_PX, NAMES_MIN_PX, NAMES_MAX_H]);
+    assert.ok(size < NAMES_START_PX && size >= NAMES_MIN_PX);
+    assert.ok(size * 8 <= NAMES_MAX_H || size === NAMES_MIN_PX);
+  } finally {
+    globalThis.document = prev;
   }
 });
 
@@ -291,6 +317,9 @@ test('without an AI background the card uses Commons, then the gradient', async 
 });
 
 test('committed AI backgrounds are used for their slugs and path traversal is ignored', () => {
+  for (const slug of ['human-rights-day', 'iraq-victory-day', 'riyadh-international-book-fair']) {
+    assert.ok(findAiBackground(slug).endsWith('media/ai-bg/' + slug + '.jpg'), slug);
+  }
   assert.match(findAiBackground('uae-national-day'), /media\/ai-bg\/uae-national-day\.jpg$/);
   assert.match(findAiBackground('world-futures-day'), /media\/ai-bg\/world-futures-day\.jpg$/);
   assert.equal(findAiBackground('world-computer-literacy-day'), '');

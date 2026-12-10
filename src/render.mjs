@@ -23,8 +23,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 const UA = 'WorldDaysSocialBot/1.0 (https://worlddays.info; social@worlddays.info)';
 
-// No relative label on the card. Photo cards never had a pill; gradient cards
-// used to print «تذكير · REMINDER» or «اليوم · TODAY». Neither is drawn now.
+// No relative label on the card: no «غداً» / «اليوم» / «تذكير» badge on any card. The label is caption-only.
 export function badgeText() {
   return '';
 }
@@ -290,80 +289,79 @@ function cssUrl(rel) {
   return String(rel).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
+// Card design (the current World Days look), used for EVERY card, with or without a photo:
+//   - full-bleed photo (AI background first) or, when there is none, the brand gradient
+//   - globe mark with «worlddays» ABOVE «أجندة العالم» at the top left
+//   - bottom band in the brand gradient: English name ABOVE Arabic name, SAME size and weight
+//   - date: English line, then Arabic line
+//   - no badge, chip, pill, emoji, location line or URL strip on the card
+export const NAMES_START_PX = 52;
+export const NAMES_MIN_PX = 30;
+export const NAMES_MAX_H = 380;
+
+/** Runs in the page: shrinks the English and Arabic names together until the block fits. */
+export function fitNamesInPage([startPx, minPx, maxH]) {
+  const box = document.querySelector('.names');
+  if (!box) return 0;
+  let size = startPx;
+  const apply = () => box.style.setProperty('--name-size', size + 'px');
+  apply();
+  while (size > minPx && box.getBoundingClientRect().height > maxH) { size -= 2; apply(); }
+  return size;
+}
+
 export function cardHtml(ev, W, H, { background = '' } = {}) {
-  const tall = H / W > 1.5;
   const u = W / 1080;
   const dl = dateLabels(ev);
-  const arLen = ev.ar.length;
-  const arSize = (arLen > 60 ? 62 : arLen > 40 ? 74 : arLen > 24 ? 88 : 104) * u;
-  const enSize = (ev.en.length > 70 ? 32 : ev.en.length > 45 ? 38 : 44) * u;
   const photo = Boolean(background);
-  const photoAr = (arLen > 60 ? 52 : arLen > 40 ? 60 : arLen > 24 ? 72 : 84) * u;
-  const photoEn = (ev.en.length > 70 ? 28 : ev.en.length > 45 ? 32 : 36) * u;
-  // Full-bleed photo with a light edge-to-edge brand band (no boxed panel).
+  const bodyBg = photo
+    ? '#171738'
+    : `radial-gradient(ellipse at 85% 8%,rgba(151,58,196,.55),transparent 55%),radial-gradient(ellipse at 8% 100%,rgba(250,112,95,.35),transparent 50%),
+ linear-gradient(150deg,${ev.catColor || '#4f46e5'} -20%,#312e81 55%,#171738 105%)`;
   const photoCss = photo ? `
-.photo{position:absolute;inset:0;z-index:0;background:#171738 url("${cssUrl(background)}") center/cover no-repeat}
-.band{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:${12 * u}px;
- padding:${220 * u}px ${64 * u}px ${52 * u}px;
- background:linear-gradient(180deg,rgba(16,81,114,0) 0%,rgba(16,81,114,.16) 24%,rgba(49,30,160,.5) 62%,rgba(49,30,160,.72) 100%),
- linear-gradient(100deg,rgba(16,81,114,.18),rgba(151,58,196,.1) 62%,rgba(250,112,95,.16))}
-.band .ar{font-size:${photoAr}px;text-shadow:0 ${2 * u}px ${18 * u}px rgba(16,23,56,.4)}
-.band .en{font-size:${photoEn}px;color:#f3efff;text-shadow:0 ${1 * u}px ${12 * u}px rgba(16,23,56,.35)}
-.band .when.small{display:flex;flex-direction:row;justify-content:space-between;align-items:baseline;gap:${18 * u}px;margin:0;padding:${6 * u}px 0 0;border-top:0}
-.band .when.small .a{font-size:${22 * u}px;font-weight:600}
-.band .when.small .e{font-size:${20 * u}px}` : '';
+.photo{position:absolute;inset:0;z-index:0;background:#171738 url("${cssUrl(background)}") 50% 45%/cover no-repeat;filter:saturate(1.12) contrast(1.06) brightness(1.03)}
+.headshade{position:absolute;left:0;right:0;top:0;height:${260 * u}px;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(12,8,32,.46) 0%,rgba(12,8,32,.16) 58%,transparent 100%)}` : `
+.orb{position:absolute;inset:0;opacity:.12;z-index:0}`;
+  const orb = photo ? '' : `<svg class="orb" viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#fff" stroke-width="${2 * u}" transform="rotate(-22 ${W * .2} ${H * .55})"><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * .9}" ry="${W * .3}"/><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * 1.2}" ry="${W * .42}"/></g></svg>`;
   return `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:A;src:url(file://${fontDir}alexandria-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:A;src:url(file://${fontDir}alexandria-latin-wght-normal.woff2);font-weight:100 900}
 @font-face{font-family:A;src:url(file://${fontDir}alexandria-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+0100-024F,U+1E00-1EFF}
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:${W}px;height:${H}px;font-family:A,sans-serif;color:#fff;overflow:hidden;position:relative;
- background:${photo ? '#171738' : `radial-gradient(ellipse at 85% 8%,rgba(151,58,196,.55),transparent 55%),radial-gradient(ellipse at 8% 100%,rgba(250,112,95,.35),transparent 50%),
- linear-gradient(150deg,${ev.catColor} -20%,#312e81 55%,#171738 105%)`}}
-.orb{position:absolute;inset:0;opacity:.12}
-.wrap{position:absolute;inset:${70 * u}px ${72 * u}px;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between;direction:ltr}
-.brand{display:flex;align-items:center;gap:${14 * u}px}
-.brand .m{width:${88 * u}px;height:${88 * u}px;border-radius:50%;background:radial-gradient(circle,#fff,#EEEBFA);display:flex;align-items:center;justify-content:center}
-.brand .m svg{width:${70 * u}px}
-.lat{font-size:${40 * u}px;font-weight:800;line-height:1}
-.lat i{font-style:normal;background:linear-gradient(90deg,#c08af0,#e4738c,#fa705f);-webkit-background-clip:text;color:transparent}
-.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:${tall ? 34 * u : 24 * u}px}
-.chip{align-self:flex-end;direction:rtl;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);border-radius:999px;padding:${8 * u}px ${22 * u}px;font-size:${26 * u}px;font-weight:600}
-.ar{direction:rtl;text-align:right;font-weight:800;font-size:${arSize}px;line-height:1.35;font-family:A,sans-serif}
-.en{direction:ltr;text-align:left;font-weight:600;font-size:${enSize}px;line-height:1.3;color:#d9d4ff}
-.when{display:flex;flex-direction:column;gap:${10 * u}px;margin-top:${tall ? 30 * u : 14 * u}px;padding-top:${28 * u}px;border-top:1px solid rgba(255,255,255,.18)}
-.when .a{direction:rtl;text-align:right;font-size:${34 * u}px;font-weight:600}
-.when .e{direction:ltr;text-align:left;font-size:${28 * u}px;color:#C9C3EE}
-.loc{direction:rtl;text-align:right;font-size:${28 * u}px;color:#C9C3EE}
-.bot{display:flex;justify-content:space-between;align-items:center;direction:ltr}
-.url{font-size:${34 * u}px;font-weight:700;letter-spacing:.5px}
-.tm{direction:rtl;font-size:${30 * u}px;color:#C9C3EE}
+body{width:${W}px;height:${H}px;font-family:A,sans-serif;color:#fff;overflow:hidden;position:relative;background:${bodyBg}}
 ${photoCss}
+.brand{position:absolute;left:${48 * u}px;top:${36 * u}px;display:flex;align-items:center;gap:${14 * u}px;direction:ltr;z-index:5}
+.brand .m{width:${56 * u}px;height:${56 * u}px;border-radius:50%;background:radial-gradient(circle,#fff,#EEEBFA);display:flex;align-items:center;justify-content:center;box-shadow:0 ${8 * u}px ${24 * u}px rgba(0,0,0,.4)}
+.brand .m svg{width:${44 * u}px}
+.brandtext{display:flex;flex-direction:column;align-items:flex-start;gap:${4 * u}px}
+.lat,.brandar{font-size:${22 * u}px;font-weight:700;line-height:1.05;color:#fff;text-shadow:0 ${2 * u}px ${12 * u}px rgba(0,0,0,.55)}
+.brandar{direction:rtl}
+.lat i{font-style:normal;background:linear-gradient(90deg,#c08af0,#e4738c,#fa705f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.band{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:${240 * u}px ${56 * u}px ${52 * u}px;
+ background:linear-gradient(180deg,rgba(16,81,114,0) 0%,rgba(16,81,114,.14) 22%,rgba(49,30,160,.52) 62%,rgba(49,30,160,.78) 100%)}
+.band::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,rgba(16,81,114,.16),rgba(151,58,196,.1) 62%,rgba(250,112,95,.14));-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 55%);mask-image:linear-gradient(180deg,transparent 0%,#000 55%)}
+.names{--name-size:${NAMES_START_PX * u}px;display:flex;flex-direction:column;gap:${8 * u}px;text-shadow:0 ${2 * u}px ${16 * u}px rgba(0,0,0,.75),0 ${1 * u}px ${3 * u}px rgba(0,0,0,.85)}
+.en,.ar{font-weight:700;font-size:var(--name-size);line-height:1.2;color:#fff}
+.en{direction:ltr;text-align:left}
+.ar{direction:rtl;text-align:right}
+.when{margin-top:${18 * u}px;padding-top:${14 * u}px;display:flex;flex-direction:column;gap:${4 * u}px;text-shadow:0 ${2 * u}px ${10 * u}px rgba(0,0,0,.75)}
+.when .e,.when .a{font-size:${24 * u}px;font-weight:700;color:#fff;line-height:1.25}
+.when .e{direction:ltr;text-align:left}
+.when .a{direction:rtl;text-align:right}
 </style>
-<body class="${photo ? 'has-photo' : ''}">
-${photo
-    ? `<div class="photo"></div>
+<body class="${photo ? 'has-photo' : 'no-photo'}">
+${photo ? '<div class="photo"></div>\n<div class="headshade"></div>' : orb}
+<div class="brand"><div class="m">${MARK}</div><div class="brandtext"><div class="lat"><b>world</b><i>days</i></div><div class="brandar" lang="ar" dir="rtl">أجندة العالم</div></div></div>
 <div class="band">
- <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
- <div class="ar" lang="ar" dir="rtl">${esc(ev.ar)}</div>
- <div class="en" lang="en" dir="ltr">${esc(ev.en)}</div>
- <div class="when small"><div class="a">${esc(dl.ar)}</div><div class="e">${esc(dl.en)}</div></div>
-</div>`
-    : `<svg class="orb" viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#fff" stroke-width="${2 * u}" transform="rotate(-22 ${W * .2} ${H * .55})"><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * .9}" ry="${W * .3}"/><ellipse cx="${W * .2}" cy="${H * .55}" rx="${W * 1.2}" ry="${W * .42}"/></g></svg>
-<div class="wrap">
- <div class="top">
-  <div class="brand"><div class="m">${MARK}</div><div class="lat"><b>world</b><i>days</i></div></div>
- </div>
- <div class="mid">
-  <div class="chip">${esc(ev.catAr)} · ${esc(ev.catEn)}</div>
-  <div class="ar" lang="ar" dir="rtl">${esc(ev.ar)}</div>
-  <div class="en" lang="en" dir="ltr">${esc(ev.en)}</div>
-  <div class="when"><div class="a">🗓️ ${esc(dl.ar)}</div><div class="e">${esc(dl.en)}</div>
-  ${ev.locAr ? `<div class="loc">📍 ${esc(ev.locAr)}</div>` : ''}</div>
- </div>
- <div class="bot"><div class="url">worlddays.info</div><div class="tm">أجندة العالم</div></div>
-</div>`}
+  <div class="names">
+    <div class="en" lang="en" dir="ltr">${esc(ev.en)}</div>
+    <div class="ar" lang="ar" dir="rtl">${esc(ev.ar)}</div>
+  </div>
+  <div class="when">
+    <div class="e" lang="en" dir="ltr">${esc(dl.en)}</div>
+    <div class="a" lang="ar" dir="rtl">${esc(dl.ar)}</div>
+  </div>
+</div>
 </body>`;
 }
 
@@ -404,6 +402,7 @@ export async function renderCards(events, outDir, { today = false, reminder = fa
             });
           } catch (e) { console.warn(`[render] photo wait skipped for ${ev.slug}: ${e.message}`); }
         }
+        await page.evaluate(fitNamesInPage, [NAMES_START_PX, NAMES_MIN_PX, NAMES_MAX_H]).catch(() => {});
         await page.waitForTimeout(300);
         const out = path.join(outDir, `${ev.slug}-${key}${sfx}.jpg`);
         await page.screenshot({ path: out, type: 'jpeg', quality: 92 });
