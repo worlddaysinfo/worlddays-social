@@ -838,5 +838,37 @@
   "2026-12-12|kenya-independence-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b1c2675493a6639d4834425",
     "dueAt": "2026-12-11T18:10:00.000Z"
+  },
+  "2026-12-12|reminder|international-day-of-neutrality|6b0ada878541f09ecbd34919": {
+    "id": "6b1cbead669944ad5fb0146d",
+    "dueAt": "2026-12-12T06:00:00.000Z"
+  },
+  "2026-12-12|reminder|international-universal-health-coverage-day|6b0ada878541f09ecbd34919": {
+    "id": "6b1cbeade4127730e13b77ea",
+    "dueAt": "2026-12-12T06:20:00.000Z"
+  },
+  "2026-12-12|reminder|kenya-independence-day|6b0ada878541f09ecbd34919": {
+    "id": "6b1cbeaeeb81417f37e8f2a4",
+    "dueAt": "2026-12-12T06:40:00.000Z"
+  },
+  "2026-12-12|reminder|international-day-of-neutrality|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b1cbeae669944ad5fb0146e",
+    "dueAt": "2026-12-12T06:00:00.000Z"
+  },
+  "2026-12-12|reminder|international-universal-health-coverage-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b1cbeae6424bceeb2f56227",
+    "dueAt": "2026-12-12T07:00:00.000Z"
+  },
+  "2026-12-12|reminder|international-day-of-neutrality|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1cbeafbc9ba00e324459fd",
+    "dueAt": "2026-12-12T06:00:00.000Z"
+  },
+  "2026-12-12|reminder|international-universal-health-coverage-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1cbeafeb81417f37e8f2a8",
+    "dueAt": "2026-12-12T06:20:00.000Z"
+  },
+  "2026-12-12|reminder|kenya-independence-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b1cbeafeb81417f37e8f2a9",
+    "dueAt": "2026-12-12T06:40:00.000Z"
   }
 }
