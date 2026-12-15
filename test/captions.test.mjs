@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { altTextFor, captionsReminder, captionsTomorrow, photoCreditLine, questionFor, xLen } from '../src/captions.mjs';
+import { altTextFor, captionsReminder, captionsTomorrow, occasionHashtags, photoCreditLine, questionFor, xLen } from '../src/captions.mjs';
+import { eventsStartingOn } from '../src/engine.mjs';
 import { dateLabels } from '../src/render.mjs';
 
 const ev = {
@@ -245,4 +246,266 @@ test('X caption for a multi-day occasion shows the range and stays within 275', 
   assert.match(x, /Thursday, 10 December 2026 – 19 December/);
   assert.ok(xLen(x) <= 275, x);
   assert.equal(/\p{Extended_Pictographic}/u.test(x), false);
+});
+
+function countTag(text, tag) {
+  const body = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return (String(text).match(new RegExp(body + '(?![\\p{L}\\p{N}_])', 'gu')) || []).length;
+}
+
+test('occasion hashtags are CamelCase in English and underscored in Arabic', () => {
+  assert.deepEqual(
+    occasionHashtags({ en: 'World Soil Day', ar: 'اليوم العالمي للتربة' }),
+    ['#اليوم_العالمي_للتربة', '#WorldSoilDay'],
+  );
+  assert.deepEqual(
+    occasionHashtags({ en: 'International Day of Neutrality', ar: 'اليوم الدولي للحياد' }),
+    ['#اليوم_الدولي_للحياد', '#InternationalDayOfNeutrality'],
+  );
+  assert.deepEqual(
+    occasionHashtags({ en: 'Arabic Language Day', ar: 'اليوم العالمي للغة العربية' }),
+    ['#اليوم_العالمي_للغة_العربية', '#ArabicLanguageDay'],
+  );
+  assert.equal(occasionHashtags({ en: 'World AIDS Day', ar: 'اليوم العالمي للإيدز' })[1], '#WorldAIDSDay');
+  assert.equal(occasionHashtags({ en: "Saint Lucy's Day", ar: 'عيد القديسة لوسيا' })[1], '#SaintLucysDay');
+  assert.equal(occasionHashtags({ en: "Côte d'Ivoire Independence", ar: 'استقلال ساحل العاج' })[1], '#CoteDIvoireIndependence');
+});
+
+test('generated hashtags drop diacritics, punctuation, emoji and years', () => {
+  assert.deepEqual(
+    occasionHashtags({
+      en: 'São Tomé Independence Day! 🌱',
+      ar: 'اليَومُ العَالَمِيُّ لِلتُّربَةِ',
+    }),
+    ['#اليوم_العالمي_للتربة', '#SaoTomeIndependenceDay'],
+  );
+  assert.deepEqual(
+    occasionHashtags({ en: '«World Soil Day»', ar: '«اليوم العالمي للتربة»' }),
+    ['#اليوم_العالمي_للتربة', '#WorldSoilDay'],
+  );
+  assert.deepEqual(occasionHashtags({ en: 'Expo 2025', ar: 'إكسبو ٢٠٢٥' }), ['#إكسبو', '#Expo']);
+  assert.deepEqual(occasionHashtags({ en: '!!!', ar: '...' }), []);
+  assert.deepEqual(occasionHashtags({ en: '---', ar: '؟؟' }), []);
+  assert.deepEqual(occasionHashtags({ en: '12345', ar: '...' }), []);
+  assert.deepEqual(occasionHashtags({ en: '', ar: null }), []);
+});
+
+test('hashtags longer than 40 characters are skipped, not truncated', () => {
+  const slavery = occasionHashtags({
+    en: 'International Day for the Abolition of Slavery',
+    ar: 'اليوم الدولي لإلغاء الرق',
+  });
+  assert.deepEqual(slavery, ['#اليوم_الدولي_لإلغاء_الرق']);
+  assert.equal(slavery.some(t => t.includes('Abolition')), false);
+  const bothLong = occasionHashtags({
+    en: 'World Alzheimer and Cognitive Disability Awareness Day',
+    ar: 'اليوم العالمي للتوعية بمرض الزهايمر والخرف وأنواع الإعاقة الإدراكية',
+  });
+  assert.deepEqual(bothLong, []);
+  const kept = '#' + 'A'.repeat(39);
+  const dropped = '#' + 'B'.repeat(40);
+  assert.equal([...kept].length, 40);
+  assert.equal([...dropped].length, 41);
+  assert.deepEqual(
+    occasionHashtags({ en: 'World Soil Day', ar: 'لا', hashtagEn: kept, hashtagAr: '#لا' }),
+    ['#لا', kept],
+  );
+  assert.deepEqual(
+    occasionHashtags({ en: 'World Soil Day', ar: 'اليوم العالمي للتربة', hashtagEn: dropped, hashtagAr: '#___' }),
+    ['#اليوم_العالمي_للتربة', '#WorldSoilDay'],
+  );
+  for (const tag of [kept, ...slavery]) assert.ok([...tag].length <= 40, tag);
+});
+
+test('a curated hashtag is preferred over the generated one', () => {
+  assert.deepEqual(
+    occasionHashtags({
+      en: 'World AIDS Day',
+      ar: 'اليوم العالمي للإيدز',
+      hashtagEn: '#WAD',
+      hashtags: { ar: '#اليوم_العالمي_للإيدز' },
+    }),
+    ['#اليوم_العالمي_للإيدز', '#WAD'],
+  );
+  assert.deepEqual(
+    occasionHashtags({
+      en: 'World Soil Day',
+      ar: 'اليوم العالمي للتربة',
+      hashtags: ['#WorldSoilDay', '#اليوم_العالمي_للتربة'],
+    }),
+    ['#اليوم_العالمي_للتربة', '#WorldSoilDay'],
+  );
+  assert.deepEqual(
+    occasionHashtags({ en: 'Culture', ar: 'ثقافة', hashtagEn: '#Culture', hashtagAr: '#Culture' }),
+    ['#Culture'],
+  );
+  assert.deepEqual(
+    occasionHashtags({ en: 'World Soil Day 🌱', ar: 'التربة', hashtagEn: '#World🌱Soil' }),
+    ['#التربة', '#WorldSoil'],
+  );
+});
+
+test('occasion records can carry official hashtags through to the caption input', () => {
+  const target = new Date('2026-12-18T00:00:00Z');
+  const rows = eventsStartingOn({
+    ALL_EVENTS: [
+      {
+        ar: 'اليوم العالمي للغة العربية', en: 'Arabic Language Day', c: 'culture', v: 1,
+        hashtagEn: '#ArabicLanguageDay', hashtagAr: '#اليوم_العالمي_للغة_العربية',
+        loc: { ar: 'عالمي', en: 'Worldwide' },
+      },
+      {
+        ar: 'يوم بلا وسم', en: 'Day Without A Tag', c: 'culture', v: 1,
+        loc: { ar: 'عالمي', en: 'Worldwide' },
+      },
+    ],
+    CATS: { culture: { ar: 'ثقافة', en: 'Culture', color: '#000' } },
+    nextOccurrence: () => ({ s: target, e: target }),
+    slugOf: e => e.en === 'Arabic Language Day' ? 'arabic-language-day' : 'day-without-a-tag',
+  }, target, new Date('2026-12-17T00:00:00Z'));
+  const arabic = rows.find(r => r.slug === 'arabic-language-day');
+  const plain = rows.find(r => r.slug === 'day-without-a-tag');
+  assert.equal(arabic.hashtagEn, '#ArabicLanguageDay');
+  assert.equal(arabic.hashtagAr, '#اليوم_العالمي_للغة_العربية');
+  assert.equal(plain.hashtagEn, undefined);
+  assert.equal(plain.hashtagAr, undefined);
+  assert.equal(plain.hashtags, undefined);
+});
+
+const SOIL = {
+  ...ev,
+  ar: 'اليوم العالمي للتربة',
+  en: 'World Soil Day',
+  cat: 'env',
+  start: '2026-12-05',
+  end: '2026-12-05',
+  url: 'https://worlddays.info/?e=world-soil-day',
+};
+const SOIL_AR = '#اليوم_العالمي_للتربة';
+const SOIL_EN = '#WorldSoilDay';
+
+test('Facebook puts occasion hashtags on one line and Instagram on their own line', () => {
+  const c = captionsTomorrow(SOIL);
+  const d = dateLabels(SOIL);
+  assert.equal(c.facebook.split('\n')[1], `${d.ar} ${BRAND}`);
+  assert.equal(c.instagram.split('\n')[1], `${d.ar} ${BRAND}`);
+  const fbLine = c.facebook.split('\n').find(l => l.includes(SOIL_EN));
+  assert.equal(fbLine, `${SOIL_AR} ${SOIL_EN} #بيئة #Environment`);
+  assert.equal(c.facebook.split('\n').filter(l => l.includes(SOIL_EN) || l.includes(SOIL_AR)).length, 1);
+  assert.equal(c.facebook.trimEnd().split('\n').at(-1), fbLine);
+
+  const ig = c.instagram.split('\n');
+  const catAt = ig.indexOf('#بيئة #Environment');
+  const occAt = ig.indexOf(`${SOIL_AR} ${SOIL_EN}`);
+  assert.ok(catAt > ig.indexOf('الرابط في البايو'));
+  assert.ok(occAt === catAt + 1, ig.join('\n'));
+  assert.equal(ig.at(-1), `${SOIL_AR} ${SOIL_EN}`);
+  assert.equal(ig[occAt].includes('#بيئة'), false);
+  assert.equal(ig[occAt].includes('#Environment'), false);
+
+  const tags = c.instagram.match(/#[\p{L}\p{N}_]+/gu);
+  assert.ok(tags.length >= 6 && tags.length <= 10, tags.join(' '));
+  for (const text of [c.x, c.facebook, c.instagram]) {
+    assert.equal(countTag(text, '#اجندة_العالم'), 1);
+    assert.equal(countTag(text, '#WorldDays'), 1);
+    assert.equal(countTag(text, SOIL_AR), 1);
+    assert.equal(countTag(text, SOIL_EN), 1);
+    assert.equal(HAMZA_BRAND.test(text), false);
+  }
+  assert.match(c.instagram, /الرابط في البايو/);
+  assert.doesNotMatch(c.instagram, /https:\/\/worlddays\.info\/\?e=/);
+  assert.match(c.facebook, /utm_source=facebook&utm_medium=social&utm_campaign=evening_announcement/);
+  assert.equal((c.facebook.match(/https?:\/\/\S+/g) || []).length, 1);
+});
+
+test('category tags that repeat an occasion hashtag are not duplicated', () => {
+  const national = captionsReminder({
+    ...ev,
+    ar: 'اليوم الوطني',
+    en: 'National Day',
+    cat: 'national',
+    url: 'https://worlddays.info/?e=national-day',
+  });
+  for (const text of [national.facebook, national.instagram]) {
+    assert.equal(countTag(text, '#اليوم_الوطني'), 1);
+    assert.equal(countTag(text, '#NationalDay'), 1);
+  }
+  const branded = captionsReminder({
+    ...ev,
+    hashtagEn: '#WorldDays',
+    hashtagAr: '#اجندة_العالم',
+  });
+  for (const key of ['x', 'facebook', 'instagram']) {
+    assert.equal(countTag(branded[key], '#WorldDays'), 1, branded[key]);
+    assert.equal(countTag(branded[key], '#اجندة_العالم'), 1, branded[key]);
+  }
+});
+
+test('computer literacy captions keep brand hashtags and add the occasion pair', () => {
+  const c = captionsReminder(ev);
+  const occAr = '#اليوم_العالمي_لمحو_الأمية_الحاسوبية';
+  const occEn = '#WorldComputerLiteracyDay';
+  assert.ok([...occAr].length <= 40 && [...occEn].length <= 40);
+  assert.ok(c.x.startsWith(`${BRAND} ${occAr} ${occEn}`), c.x);
+  assert.equal(c.facebook.split('\n').at(-1), `${occAr} ${occEn} #تعليم #Education`);
+  const ig = c.instagram.split('\n');
+  assert.ok(ig.includes('#تعليم #Education'));
+  assert.equal(ig.at(-1), `${occAr} ${occEn}`);
+  assert.ok(ig.indexOf(`${occAr} ${occEn}`) > ig.indexOf('الرابط في البايو'));
+  assertBrandOnDateLine(c.facebook, 'الأربعاء، 2 ديسمبر 2026');
+  assertBrandOnDateLine(c.instagram, 'الأربعاء، 2 ديسمبر 2026');
+});
+
+test('a photo credit still follows the hashtag line', () => {
+  const c = captionsReminder({ ...SOIL, photoCredit: bySa });
+  for (const text of [c.facebook, c.instagram]) {
+    const tagAt = text.indexOf(SOIL_EN);
+    const creditAt = text.indexOf('📷 Michael Surran');
+    assert.ok(tagAt > 0 && creditAt > tagAt, text);
+  }
+  assert.equal(c.instagram.split('\n').filter(l => l === `${SOIL_AR} ${SOIL_EN}`).length, 1);
+  assert.doesNotMatch(c.x, /Michael Surran/);
+});
+
+test('X keeps occasion hashtags when they fit and drops them before the date', () => {
+  const roomy = captionsReminder(SOIL);
+  assert.match(roomy.x, new RegExp(`^${BRAND} ${SOIL_AR} ${SOIL_EN}\\n`));
+  assert.match(roomy.x, /Saturday, 5 December 2026\nالسبت، 5 ديسمبر 2026/);
+  assert.ok(xLen(roomy.x) <= 275);
+  assert.equal(/\p{Extended_Pictographic}/u.test(roomy.x), false);
+
+  const tagEn = '#SoilDay';
+  const tagAr = '#التربة_العالمية_واليوم_الطويل';
+  assert.ok([...tagAr].length > [...tagEn].length);
+  let foundPartial = false;
+  let foundNone = false;
+  for (let n = 0; n < 220; n++) {
+    const text = captionsReminder({
+      ...SOIL,
+      en: 'World Soil Day ' + 'x'.repeat(n),
+      ar: 'اليوم العالمي للتربة ' + 'ا'.repeat(n),
+      hashtagEn: tagEn,
+      hashtagAr: tagAr,
+    }).x;
+    const hasEn = text.includes(tagEn);
+    const hasAr = text.includes(tagAr);
+    const hasDate = text.includes('Saturday, 5 December 2026');
+    assert.ok(text.includes('World Soil Day'));
+    assert.match(text.split('\n').at(-1), /^https:\/\/worlddays\.info\/\?e=world-soil-day&utm_source=x&utm_medium=social&utm_campaign=today$/);
+    assert.equal(text.slice(text.split('\n\n')[0].length).includes('#'), false, text);
+    assert.ok(text.startsWith(BRAND));
+    if (xLen(text) > 275) {
+      assert.equal(hasEn || hasAr || hasDate, false, text);
+      break;
+    }
+    if (hasEn || hasAr) assert.equal(hasDate, true, 'dates stay while an occasion hashtag remains:\n' + text);
+    if (hasEn !== hasAr) {
+      assert.equal(hasEn, true, text);
+      assert.equal(hasAr, false, text);
+      foundPartial = true;
+    }
+    if (hasDate && !hasEn && !hasAr) foundNone = true;
+  }
+  assert.equal(foundPartial, true);
+  assert.equal(foundNone, true);
 });

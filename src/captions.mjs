@@ -48,20 +48,157 @@ function fitX(head, opt, tags, tail = '') {
   }
 }
 
-// Keeps letters, digits and Arabic marks (harakat); everything else becomes "_"
-const hashTag = s => '#' + s.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').replace(/_+/g, '_');
-const noYear = s => s.replace(/\b(19|20)\d{2}\b/g, '').replace(/[()«»"]/g, '').trim();
+const BRAND = '#اجندة_العالم #WorldDays';
+const BRAND_KEYS = new Set(['اجندة_العالم', 'worlddays']);
+// The brand pair already sits on the date line (and on X's first line). Extra tags
+// stay modest: Instagram allows 30, and a caption should land around 6–10 total.
+const MAX_HASHTAG_CHARS = 40;
+const MAX_EXTRA_TAGS = 8;
 
-// Event-name hashtags only when the name is short enough to be a hashtag people actually use
-function nameTags(ev) {
-  const ar = noYear(ev.ar), en = noYear(ev.en);
-  return {
-    ar: ar && [...ar].length <= 32 && ar.split(/\s+/).length <= 5 ? hashTag(ar) : '',
-    en: en && en.length <= 28 ? hashTag(en) : '',
-  };
+const normTag = tag => String(tag || '').replace(/^#/, '').normalize('NFC').toLocaleLowerCase('en');
+const isBrand = tag => BRAND_KEYS.has(normTag(tag));
+
+function dedupeTags(tags) {
+  const seen = new Set();
+  const out = [];
+  for (const tag of tags) {
+    if (!tag) continue;
+    const key = normTag(tag);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
 }
 
-const BRAND = '#اجندة_العالم #WorldDays';
+function stripEmoji(s) {
+  return String(s).replace(/\p{Extended_Pictographic}/gu, '').replace(/[\u200D\uFE0E\uFE0F\u20E3]/g, '');
+}
+
+// Harakat and tatweel only. Hamza stays: أ إ آ are letters, and NFD would peel them apart.
+const ARABIC_DIACRITICS = /[\u0640\u064B-\u0652\u0656-\u065F\u0670\u06D6-\u06ED]/g;
+
+function stripDiacritics(s) {
+  let out = '';
+  for (const ch of s.normalize('NFC')) {
+    if (/\p{Script=Arabic}/u.test(ch)) out += ch;
+    else out += ch.normalize('NFD').replace(/\p{M}/gu, '');
+  }
+  return out.replace(ARABIC_DIACRITICS, '').normalize('NFC');
+}
+
+function stripYears(s) {
+  const western = s
+    .replace(/[٠-٩]/g, ch => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))
+    .replace(/[۰-۹]/g, ch => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)));
+  return western.replace(/\b(19|20)\d{2}\b/g, ' ');
+}
+
+function tokenize(name) {
+  if (name == null) return [];
+  const prepared = stripYears(stripDiacritics(stripEmoji(name)))
+    .replace(/(\p{L})['’ʼ]s\b/giu, '$1s');
+  return prepared.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+function camelWord(w) {
+  if (w.length > 1 && /^\p{L}+$/u.test(w) && w === w.toLocaleUpperCase('en')) return w;
+  const chars = [...w];
+  return chars[0].toLocaleUpperCase('en') + chars.slice(1).join('').toLocaleLowerCase('en');
+}
+
+// Skip a tag that is only punctuation, has no letter, or is longer than ~40 characters.
+function acceptHashtag(body) {
+  const clean = String(body || '').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+  if (!clean || !/[\p{L}]/u.test(clean)) return '';
+  const tag = '#' + clean;
+  if ([...tag].length > MAX_HASHTAG_CHARS) return '';
+  return tag;
+}
+
+function hashtagFromName(name, style) {
+  const words = tokenize(name);
+  if (!words.length) return '';
+  const body = style === 'camel' ? words.map(camelWord).join('') : words.join('_');
+  return acceptHashtag(body);
+}
+
+function sanitizeHashtag(raw) {
+  if (raw == null || raw === '') return '';
+  let s = stripEmoji(String(raw)).trim();
+  if (!s) return '';
+  s = s.split(/\s+/)[0];
+  if (s.startsWith('#')) s = s.slice(1);
+  s = stripDiacritics(s);
+  if (!/^[\p{L}\p{N}_]+$/u.test(s)) return '';
+  return acceptHashtag(s);
+}
+
+function scriptOf(tag) {
+  const body = tag.slice(1);
+  const ar = (body.match(/\p{Script=Arabic}/gu) || []).length;
+  const lat = (body.match(/\p{Script=Latin}/gu) || []).length;
+  if (ar > lat) return 'ar';
+  if (lat > ar) return 'en';
+  return '';
+}
+
+// Curated tags win when they are usable. Accepted shapes:
+//   hashtagEn / hashtagAr, hashtags: { en, ar }, or hashtags: ['#Tag', '#وسم']
+function explicitTag(ev, lang) {
+  if (!ev || typeof ev !== 'object') return '';
+  const direct = sanitizeHashtag(lang === 'en' ? ev.hashtagEn : ev.hashtagAr);
+  if (direct) return direct;
+  const bag = ev.hashtags;
+  if (bag && typeof bag === 'object' && !Array.isArray(bag)) {
+    const fromBag = sanitizeHashtag(lang === 'en' ? bag.en : bag.ar);
+    if (fromBag) return fromBag;
+  }
+  if (Array.isArray(bag)) {
+    for (const item of bag) {
+      const tag = sanitizeHashtag(item);
+      if (tag && scriptOf(tag) === lang) return tag;
+    }
+  }
+  return '';
+}
+
+/**
+ * One Arabic hashtag and one English hashtag for an occasion.
+ * Uses a curated tag when the occasion carries one; otherwise builds it from the name:
+ * English CamelCase (#WorldSoilDay), Arabic words joined by underscores (#اليوم_العالمي_للتربة).
+ * Punctuation, diacritics and emoji are stripped. A tag that is only punctuation,
+ * or longer than 40 characters, is left out rather than truncated.
+ */
+export function occasionHashtags(ev) {
+  if (!ev || typeof ev !== 'object') return [];
+  const ar = explicitTag(ev, 'ar') || hashtagFromName(ev.ar, 'underscore');
+  const en = explicitTag(ev, 'en') || hashtagFromName(ev.en, 'camel');
+  return dedupeTags([ar, en]);
+}
+
+function categoryTags(ev) {
+  return CAT_TAGS[ev?.cat] || ['#مناسبات', '#Events'];
+}
+
+// Occasion tags first, then the category pair, with brand and duplicates removed.
+function captionTags(ev) {
+  const occ = dedupeTags(occasionHashtags(ev).filter(t => !isBrand(t))).slice(0, MAX_EXTRA_TAGS);
+  const seen = new Set(occ.map(normTag));
+  const cat = [];
+  for (const tag of categoryTags(ev)) {
+    if (occ.length + cat.length >= MAX_EXTRA_TAGS) break;
+    const key = normTag(tag);
+    if (!key || seen.has(key) || isBrand(tag)) continue;
+    seen.add(key);
+    cat.push(tag);
+  }
+  return {
+    occ,
+    line: [...occ, ...cat].join(' '),
+    ig: [cat.join(' '), occ.join(' ')].filter(Boolean).join('\n'),
+  };
+}
 
 // Traffic source tags, so the site's analytics show which platform each visitor came from
 const withUtm = (url, source, campaign = 'evening_announcement') =>
@@ -76,16 +213,6 @@ export const xLen = s => {
   }
   return n;
 };
-
-// Category and name tags for the footer. The brand pair is not repeated here.
-function footerTags(ev) {
-  const [tagAr, tagEn] = CAT_TAGS[ev.cat] || ['#مناسبات', '#Events'];
-  const nt = nameTags(ev);
-  return {
-    x: [nt.ar, tagAr].filter(Boolean),
-    long: [nt.ar, tagAr, tagEn, nt.en].filter(Boolean).join(' '),
-  };
-}
 
 // Relative label above the calendar date. Hashtags stay on the date line.
 // X, Facebook, and Instagram only — card images get no badge, and the caption
@@ -111,23 +238,30 @@ function longDates(ev) {
 const X_LABELS = { today: ['Today', 'اليوم'], tomorrow: ['Tomorrow', 'غداً'] };
 
 // X caption, no emoji. Optional parts are dropped until it fits 275 weighted
-// characters: the occasion hashtag first, then the date block. The names and
-// the link are never dropped.
+// characters: occasion hashtags first (longest first), then the date block.
+// The names, the brand hashtags and the link are never dropped.
 export function xCaption(ev, wave, url) {
   const [lblEn, lblAr] = X_LABELS[wave] || X_LABELS.today;
   const d = longDates(ev);
-  const nt = nameTags(ev).ar;
-  const build = ({ tag, dates }) => [
-    [BRAND, tag ? nt : ''].filter(Boolean).join(' '),
+  const tags = dedupeTags(occasionHashtags(ev).filter(t => !isBrand(t)));
+  const build = (used, dates) => [
+    [BRAND, ...used].join(' '),
     `${lblEn}: ${ev.en}\n${lblAr}: ${ev.ar}`,
     dates ? `${d.en}\n${d.ar}` : '',
     url,
   ].filter(Boolean).join('\n\n');
-  for (const o of [{ tag: !!nt, dates: true }, { tag: false, dates: true }, { tag: false, dates: false }]) {
-    const out = build(o);
-    if (xLen(out) <= 275) return out;
+
+  const pool = [...tags];
+  const fits = (used, dates) => xLen(build(used, dates)) <= 275;
+  while (pool.length && !fits(pool, true)) {
+    let drop = 0;
+    for (let i = 1; i < pool.length; i++) {
+      if ([...pool[i]].length >= [...pool[drop]].length) drop = i;
+    }
+    pool.splice(drop, 1);
   }
-  return build({ tag: false, dates: false });
+  if (fits(pool, true)) return build(pool, true);
+  return build([], false);
 }
 
 // Shared caption body. Both waves keep the calendar date, separate Arabic and
@@ -138,31 +272,33 @@ function captionsFor(ev, campaign, label, wave) {
   const d = dateLabels(ev);
   const loc = ev.locAr ? `\n📍 ${ev.locAr}` : '';
   const locEn = ev.locEn ? `\n📍 ${ev.locEn}` : '';
-  const tags = footerTags(ev);
+  const tags = captionTags(ev);
   const urlX = withUtm(ev.url, 'x', campaign);
   const urlFb = withUtm(ev.url, 'facebook', campaign);
   const urlYt = withUtm(ev.url, 'youtube', campaign);
   const dated = `${d.ar} ${BRAND}\n${d.en}\n${ev.ar}\n${ev.en}`;
-  const head = `${label}\n${dated}`;
 
-  // X: no emoji, English first with Arabic under it, brand hashtags (plus the
-  // occasion tag when it exists) on the first line only, and one link last.
+  // X: no emoji, English first with Arabic under it, brand hashtags on the first
+  // line (occasion tags join them only when the post still fits), one link last.
   const x = xCaption(ev, wave, urlX);
 
   const credit = photoCreditLine(ev.photoCredit, { withUrl: true });
   const creditSuffix = credit ? `\n\n${credit}` : '';
-  const long = (url, lead = '') => `${lead}${d.ar} ${BRAND}\n${d.en}\n${ev.ar}${loc}\n\n${ev.en}${locEn}\n\n` +
-    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}\n\n${tags.long}` + creditSuffix;
+  // Facebook keeps every extra hashtag on one line. Instagram puts the occasion
+  // pair on its own line, after the category line, so it sits near the end.
+  const long = (url, lead, footer) => `${lead}${d.ar} ${BRAND}\n${d.en}\n${ev.ar}${loc}\n\n${ev.en}${locEn}\n\n` +
+    `تعرّف على المناسبة ومصدرها الرسمي والعدّ التنازلي في موقع أجندة العالم 👇\n🔗 ${url}` +
+    (footer ? `\n\n${footer}` : '') + creditSuffix;
 
   const lead = `${label}\n`;
-  const instagram = long(ev.url, lead).replace(`🔗 ${ev.url}`, '🔗 الرابط في البايو · Link in bio: worlddays.info');
-  const facebook = long(urlFb, lead);
+  const instagram = long('الرابط في البايو · Link in bio: worlddays.info', lead, tags.ig);
+  const facebook = long(urlFb, lead, tags.line);
 
-  const tiktok = `${dated}\n🔗 worlddays.info\n${tags.long} #fyp` + creditSuffix;
+  const tiktok = `${dated}\n🔗 worlddays.info\n${[tags.line, '#fyp'].filter(Boolean).join(' ')}` + creditSuffix;
 
   let ytTitle = `${ev.ar} | ${ev.en}`;
   if ([...ytTitle].length > 95) ytTitle = [...ev.ar].slice(0, 95).join('');
-  const youtube = `${long(urlYt)}\n\n#Shorts`;
+  const youtube = `${long(urlYt, '', tags.line)}\n\n#Shorts`;
 
   return { x, facebook, instagram, tiktok, youtube, ytTitle };
 }

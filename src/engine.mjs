@@ -195,6 +195,19 @@ export function todayIn(tz) {
 
 const ymd = d => d.toISOString().slice(0, 10);
 
+// Optional official hashtags from the occasion record. Absent on today's bundle;
+// captions generate a tag from the name when these are missing.
+function optionalHashtags(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const out = {};
+  if (typeof raw.hashtagEn === 'string' && raw.hashtagEn.trim()) out.hashtagEn = raw.hashtagEn;
+  if (typeof raw.hashtagAr === 'string' && raw.hashtagAr.trim()) out.hashtagAr = raw.hashtagAr;
+  const bag = raw.hashtags;
+  if (Array.isArray(bag) && bag.length) out.hashtags = bag;
+  else if (bag && typeof bag === 'object' && !Array.isArray(bag) && (bag.en || bag.ar)) out.hashtags = bag;
+  return out;
+}
+
 // Events whose (next) start date is exactly `target` (UTC-midnight Date).
 export function eventsStartingOn(wd, target, refToday) {
   const out = [];
@@ -216,6 +229,7 @@ export function eventsStartingOn(wd, target, refToday) {
       confirmed: ev.v !== 2, approx: !!o.approx,
       url: `https://worlddays.info/?e=${slug}`,
       ...(photo ? { photo } : {}),
+      ...optionalHashtags(ev),
     });
   }
   return out;
