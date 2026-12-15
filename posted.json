@@ -870,5 +870,25 @@
   "2026-12-12|reminder|kenya-independence-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b1cbeafeb81417f37e8f2a9",
     "dueAt": "2026-12-12T06:40:00.000Z"
+  },
+  "2026-12-16|bahrain-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b216c362b8294be757e886b",
+    "dueAt": "2026-12-15T17:30:00.000Z"
+  },
+  "2026-12-16|bangladesh-victory-day|6b0ada878541f09ecbd34919": {
+    "id": "6b216c370d561e904c0edfdb",
+    "dueAt": "2026-12-15T17:50:00.000Z"
+  },
+  "2026-12-16|south-africa-day-of-reconciliation|6b0ada878541f09ecbd34919": {
+    "id": "6b216c382b8294be757e8ab4",
+    "dueAt": "2026-12-15T18:10:00.000Z"
+  },
+  "2026-12-16|bahrain-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b216c391629a3ea57d3fca5",
+    "dueAt": "2026-12-15T17:30:00.000Z"
+  },
+  "2026-12-16|bangladesh-victory-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b216c39666984ea225fd136",
+    "dueAt": "2026-12-15T18:30:00.000Z"
   }
 }
