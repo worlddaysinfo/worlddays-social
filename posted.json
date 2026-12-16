@@ -922,5 +922,17 @@
   "2026-12-16|reminder|south-africa-day-of-reconciliation|6b0ada4c8541f09ecbd34724": {
     "id": "6b21fa7d5737ad86445f5da5",
     "dueAt": "2026-12-16T06:40:00.000Z"
+  },
+  "2026-12-17|bhutan-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b22b1bf81c285a9a1b42114",
+    "dueAt": "2026-12-16T17:30:00.000Z"
+  },
+  "2026-12-17|bhutan-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b22b1bf504cf09fac87634b",
+    "dueAt": "2026-12-16T17:30:00.000Z"
+  },
+  "2026-12-17|bhutan-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b22b1bf81c285a9a1b42115",
+    "dueAt": "2026-12-16T17:30:00.000Z"
   }
 }
