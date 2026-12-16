@@ -890,5 +890,37 @@
   "2026-12-16|bangladesh-victory-day|6b0ad9f38541f09ecbd3447a": {
     "id": "6b216c39666984ea225fd136",
     "dueAt": "2026-12-15T18:30:00.000Z"
+  },
+  "2026-12-16|reminder|bahrain-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b21fa7aff6a69206464c45b",
+    "dueAt": "2026-12-16T06:00:00.000Z"
+  },
+  "2026-12-16|reminder|bangladesh-victory-day|6b0ada878541f09ecbd34919": {
+    "id": "6b21fa7b3bd148c2c9a3415c",
+    "dueAt": "2026-12-16T06:20:00.000Z"
+  },
+  "2026-12-16|reminder|south-africa-day-of-reconciliation|6b0ada878541f09ecbd34919": {
+    "id": "6b21fa7b11a78920f85ef6ae",
+    "dueAt": "2026-12-16T06:40:00.000Z"
+  },
+  "2026-12-16|reminder|bahrain-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b21fa7c15fab30c3c4ee83c",
+    "dueAt": "2026-12-16T06:00:00.000Z"
+  },
+  "2026-12-16|reminder|bangladesh-victory-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b21fa7cff6a69206464c618",
+    "dueAt": "2026-12-16T07:00:00.000Z"
+  },
+  "2026-12-16|reminder|bahrain-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b21fa7c11a78920f85ef6af",
+    "dueAt": "2026-12-16T06:00:00.000Z"
+  },
+  "2026-12-16|reminder|bangladesh-victory-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b21fa7c3926306790384f2f",
+    "dueAt": "2026-12-16T06:20:00.000Z"
+  },
+  "2026-12-16|reminder|south-africa-day-of-reconciliation|6b0ada4c8541f09ecbd34724": {
+    "id": "6b21fa7d5737ad86445f5da5",
+    "dueAt": "2026-12-16T06:40:00.000Z"
   }
 }
