@@ -169,32 +169,104 @@ export async function selectCardBackground(ev, outDir, opts = {}) {
   return { kind: 'gradient', cssPath: '' };
 }
 
-function looksLikeImage(buf) {
-  if (!Buffer.isBuffer(buf) || buf.length < 8) return false;
-  if (buf[0] === 0xff && buf[1] === 0xd8) return true;
-  if (buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG') return true;
-  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return true;
-  if (buf.toString('ascii', 0, 3) === 'GIF') return true;
-  const head = buf.subarray(0, Math.min(buf.length, 240)).toString('utf8').trimStart().toLowerCase();
-  return head.startsWith('<svg') || head.startsWith('<?xml');
+function shortErr(e) {
+  const stderr = e && e.stderr ? String(e.stderr).trim() : '';
+  const msg = stderr || (e && e.message) || String(e || 'unknown error');
+  return msg.replace(/\s+/g, ' ').trim().slice(0, 300);
 }
 
-function toJpeg(buf) {
+function imageMime(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 8) return '';
+  if (buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg';
+  if (buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG') return 'image/png';
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (buf.toString('ascii', 0, 3) === 'GIF') return 'image/gif';
+  const head = buf.subarray(0, Math.min(buf.length, 240)).toString('utf8').trimStart().toLowerCase();
+  if (head.startsWith('<svg') || head.startsWith('<?xml')) return 'image/svg+xml';
+  return '';
+}
+
+function looksLikeImage(buf) {
+  return Boolean(imageMime(buf));
+}
+
+// The GitHub Ubuntu runner does not ship ffmpeg, so non-JPEG photos were dropped.
+// Chromium rasterizes PNG, WebP, GIF, and SVG when ffmpeg cannot.
+async function chromiumToJpeg(buf) {
+  const mime = imageMime(buf);
+  if (!mime) throw new Error('unsupported image');
+  const launchOpts = {};
+  if (process.env.CHROMIUM_PATH) launchOpts.executablePath = process.env.CHROMIUM_PATH;
+  if (process.env.WD_CHROMIUM_NO_SANDBOX === '1') launchOpts.args = ['--no-sandbox', '--disable-dev-shm-usage'];
+  const browser = await chromium.launch(launchOpts);
+  try {
+    const page = await browser.newPage();
+    const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+    const b64 = await page.evaluate(async (src) => {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('could not decode image'));
+        el.src = src;
+      });
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      if (!w || !h) throw new Error('image has no pixel size');
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0);
+      const url = canvas.toDataURL('image/jpeg', 0.92);
+      const comma = url.indexOf(',');
+      if (comma < 0) throw new Error('canvas did not return a JPEG data URL');
+      return url.slice(comma + 1);
+    }, dataUrl);
+    const out = Buffer.from(b64, 'base64');
+    if (!isJpeg(out)) throw new Error('Chromium output is not a JPEG');
+    return out;
+  } finally {
+    await browser.close();
+  }
+}
+
+async function toJpeg(buf, label = '?') {
   if (isJpeg(buf)) return buf;
-  if (!looksLikeImage(buf)) return null;
+  if (!looksLikeImage(buf)) {
+    console.warn(`[render] ${label}: downloaded bytes are not a supported image`);
+    return null;
+  }
   const id = crypto.randomBytes(8).toString('hex');
   const tmpIn = path.join(os.tmpdir(), `wd-bg-${id}`);
   const tmpOut = tmpIn + '.jpg';
+  let ffmpegReason = '';
   try {
     fs.writeFileSync(tmpIn, buf);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmpIn, '-frames:v', '1', '-q:v', '3', tmpOut], { timeout: 20000 });
+    const ffmpeg = process.env.WD_FFMPEG || 'ffmpeg';
+    execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', tmpIn, '-frames:v', '1', '-q:v', '3', tmpOut], {
+      timeout: 20000,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
     const out = fs.readFileSync(tmpOut);
-    return isJpeg(out) ? out : null;
-  } catch {
-    return null;
+    if (isJpeg(out)) return out;
+    ffmpegReason = 'output is not a JPEG';
+  } catch (e) {
+    ffmpegReason = shortErr(e);
   } finally {
     fs.rmSync(tmpIn, { force: true });
     fs.rmSync(tmpOut, { force: true });
+  }
+  console.warn(`[render] ${label}: ffmpeg photo conversion failed (${ffmpegReason}); falling back to Chromium`);
+  try {
+    const jpeg = await chromiumToJpeg(buf);
+    if (isJpeg(jpeg)) return jpeg;
+    console.warn(`[render] ${label}: Chromium photo conversion failed (output is not a JPEG)`);
+    return null;
+  } catch (e) {
+    console.warn(`[render] ${label}: Chromium photo conversion failed (${shortErr(e)})`);
+    return null;
   }
 }
 
@@ -256,8 +328,11 @@ export async function cacheBackground(ev, outDir, opts = {}) {
     if (!res.ok) return null;
     const raw = Buffer.from(await res.arrayBuffer());
     if (raw.length > 12 * 1024 * 1024) return null;
-    const jpeg = toJpeg(raw);
-    if (!jpeg) return null;
+    const jpeg = await toJpeg(raw, ev?.slug || '?');
+    if (!jpeg) {
+      console.warn(`[render] ${ev?.slug || '?'}: photo could not be converted to JPEG; card will fall back to the gradient`);
+      return null;
+    }
     const tmp = dest + '.part';
     fs.writeFileSync(tmp, jpeg);
     fs.renameSync(tmp, dest);
