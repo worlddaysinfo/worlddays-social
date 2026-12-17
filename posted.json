@@ -934,5 +934,29 @@
   "2026-12-17|bhutan-national-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b22b1bf81c285a9a1b42115",
     "dueAt": "2026-12-16T17:30:00.000Z"
+  },
+  "2026-12-17|reminder|winter-at-tantora|6b0ada878541f09ecbd34919": {
+    "id": "6b234c4eb22d0a9fb240a7a4",
+    "dueAt": "2026-12-17T06:00:00.000Z"
+  },
+  "2026-12-17|reminder|bhutan-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b234c4e4de1011d29f04d03",
+    "dueAt": "2026-12-17T06:20:00.000Z"
+  },
+  "2026-12-17|reminder|winter-at-tantora|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b234c4eb22d0a9fb240a7a5",
+    "dueAt": "2026-12-17T06:00:00.000Z"
+  },
+  "2026-12-17|reminder|bhutan-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b234c4fb22d0a9fb240a7a6",
+    "dueAt": "2026-12-17T07:00:00.000Z"
+  },
+  "2026-12-17|reminder|winter-at-tantora|6b0ada4c8541f09ecbd34724": {
+    "id": "6b234c4ff2e4ce8c6e558c35",
+    "dueAt": "2026-12-17T06:00:00.000Z"
+  },
+  "2026-12-17|reminder|bhutan-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b234c4f4de1011d29f04d05",
+    "dueAt": "2026-12-17T06:20:00.000Z"
   }
 }
