@@ -43,6 +43,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Install ffmpeg (PNG/WebP photo conversion)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Install
         run: |
           npm ci
