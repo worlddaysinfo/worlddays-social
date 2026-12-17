@@ -958,5 +958,37 @@
   "2026-12-17|reminder|bhutan-national-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b234c4f4de1011d29f04d05",
     "dueAt": "2026-12-17T06:20:00.000Z"
+  },
+  "2026-12-18|qatar-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b2401d443faec031b7a70f2",
+    "dueAt": "2026-12-17T17:30:00.000Z"
+  },
+  "2026-12-18|arabic-language-day|6b0ada878541f09ecbd34919": {
+    "id": "6b2401d4587a3358294961c4",
+    "dueAt": "2026-12-17T17:50:00.000Z"
+  },
+  "2026-12-18|international-migrants-day|6b0ada878541f09ecbd34919": {
+    "id": "6b2401d5587a3358294961c5",
+    "dueAt": "2026-12-17T18:10:00.000Z"
+  },
+  "2026-12-18|qatar-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b2401d54185d867b42b3fe0",
+    "dueAt": "2026-12-17T17:30:00.000Z"
+  },
+  "2026-12-18|arabic-language-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b2401d543faec031b7a70f5",
+    "dueAt": "2026-12-17T18:30:00.000Z"
+  },
+  "2026-12-18|qatar-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b2401d6b3471151f168e928",
+    "dueAt": "2026-12-17T17:30:00.000Z"
+  },
+  "2026-12-18|arabic-language-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b2401d64185d867b42b3fe2",
+    "dueAt": "2026-12-17T17:50:00.000Z"
+  },
+  "2026-12-18|international-migrants-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b2401d64185d867b42b3fe4",
+    "dueAt": "2026-12-17T18:10:00.000Z"
   }
 }
