@@ -990,5 +990,37 @@
   "2026-12-18|international-migrants-day|6b0ada4c8541f09ecbd34724": {
     "id": "6b2401d64185d867b42b3fe4",
     "dueAt": "2026-12-17T18:10:00.000Z"
+  },
+  "2026-12-18|reminder|qatar-national-day|6b0ada878541f09ecbd34919": {
+    "id": "6b249ddd51188606e60b9bc4",
+    "dueAt": "2026-12-18T06:00:00.000Z"
+  },
+  "2026-12-18|reminder|arabic-language-day|6b0ada878541f09ecbd34919": {
+    "id": "6b249ddec0c7ba1de1707362",
+    "dueAt": "2026-12-18T06:20:00.000Z"
+  },
+  "2026-12-18|reminder|international-migrants-day|6b0ada878541f09ecbd34919": {
+    "id": "6b249dde4487d8c96918f6a8",
+    "dueAt": "2026-12-18T06:40:00.000Z"
+  },
+  "2026-12-18|reminder|qatar-national-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b249ddfc0c7ba1de1707389",
+    "dueAt": "2026-12-18T06:00:00.000Z"
+  },
+  "2026-12-18|reminder|arabic-language-day|6b0ad9f38541f09ecbd3447a": {
+    "id": "6b249ddffe56bf747ce24015",
+    "dueAt": "2026-12-18T07:00:00.000Z"
+  },
+  "2026-12-18|reminder|qatar-national-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b249ddf4487d8c96918f6a9",
+    "dueAt": "2026-12-18T06:00:00.000Z"
+  },
+  "2026-12-18|reminder|arabic-language-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b249ddf4487d8c96918f6aa",
+    "dueAt": "2026-12-18T06:20:00.000Z"
+  },
+  "2026-12-18|reminder|international-migrants-day|6b0ada4c8541f09ecbd34724": {
+    "id": "6b249de051188606e60b9df5",
+    "dueAt": "2026-12-18T06:40:00.000Z"
   }
 }
